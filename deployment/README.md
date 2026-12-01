@@ -24,11 +24,12 @@ Wait for the API deployment to finish, then check `https://<render-api-host>/act
 
 ## 2. Deploy the frontend to Vercel
 
-Import the complete project repository into Vercel with:
+Import the complete project repository into Vercel. Either deployment layout is supported:
 
-- Root Directory: `Frontend`
-- Build command: `npm run build`
-- Output directory: `dist`
+- **Recommended:** set Root Directory to `Frontend`; use `npm run build` and output directory `dist`.
+- **Repository root:** leave Root Directory as `.`; the root [`vercel.json`](../vercel.json) installs/builds the frontend in `Frontend/`, publishes `Frontend/dist`, and rewrites SPA routes to `index.html`.
+
+Do not set the Root Directory to `backend/`. A deployment can show **Ready** while still returning `404 NOT_FOUND` if it publishes no frontend `index.html`.
 
 For the presentation flow, configure these Vercel project environment variables for **Production**:
 
@@ -52,6 +53,13 @@ VITE_KEYCLOAK_CLIENT_ID=industrialguard-web
 The Keycloak URL, realm, and client must exist before sign-in or registration can work. Configure the Keycloak client as a **public browser client** using standard authorization code flow with PKCE (S256). Add the exact Vercel deployment URL as a valid redirect URI and web origin. Enable self-registration in the realm if users should be able to use the signup page. The signup link and action launch Keycloak's registration flow; Vercel itself does not provide user accounts.
 
 Deploy, then set `CORS_ALLOWED_ORIGINS` in Render to the exact Vercel origin assigned to the project and redeploy/restart the API. No backend, database, or device secret belongs in Vercel. `VITE_*` variables are public build-time values; only public service URLs, realm, and client ID belong there. The committed [`Frontend/.env.example`](../Frontend/.env.example) lists the frontend variables; replace the example hosts with the deployed service URLs.
+
+### Troubleshoot Vercel `404: NOT_FOUND`
+
+1. In Vercel **Project Settings → Git**, confirm the connected repository and production branch are the ones containing this project. The deployment's commit should match the latest commit on that branch, not an older `Initial commit`.
+2. In **Project Settings → Build and Development Settings**, confirm Root Directory is `Frontend` or `.`. The root `vercel.json` supports `.`, while `Frontend/vercel.json` supports `Frontend`.
+3. Check the build log for a successful Vite build and verify that the published output contains `index.html` from `Frontend/dist`.
+4. Redeploy the latest commit to Production and confirm the production domain is assigned to that deployment.
 
 ## 3. Connect an ESP32
 

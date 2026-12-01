@@ -115,7 +115,7 @@ The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT,
 
 The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
 
-- **Vercel:** deploy `Frontend/` as the frontend.
+- **Vercel:** deploy `Frontend/` as the frontend, or use the root `vercel.json` to deploy from the repository root.
 - **Render:** deploy the root `render.yaml` blueprint for the Spring API and managed PostgreSQL database.
 - Configure `VITE_API_BASE_URL`, `VITE_AUTH_MODE=demo`, the exact `CORS_ALLOWED_ORIGINS`, and a private site-scoped device key where needed.
 
