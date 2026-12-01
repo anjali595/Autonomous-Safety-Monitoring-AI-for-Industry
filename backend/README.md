@@ -37,14 +37,13 @@ The project includes:
    .\.venv-demo\Scripts\python.exe -m pip install -r backend\ml\requirements.txt
    ```
 
-3. From the `backend/` directory, enable the adapters and start the app:
+3. From the `backend/` directory, start the app with both trained inference adapters enabled:
 
    ```powershell
-   cd backend
-   $env:ML_ENABLED = "true"
-   $env:ML_PYTHON = "..\.venv-demo\Scripts\python.exe"
-   mvn spring-boot:run
+   .\run-local.ps1
    ```
+
+   The script checks the local model files and Python dependencies, then configures the interpreter and model paths. For API-only development without Python inference, use `mvn spring-boot:run` instead; model and image/video prediction controls will correctly remain unavailable in that mode.
 
 4. The application listens on:
 
@@ -85,7 +84,7 @@ Relevant environment variables:
 
 The `production` Spring profile switches to PostgreSQL, Flyway-managed schema, Keycloak JWT validation, role checks, disabled demo-site seeding, and a public health probe. Deployment artifacts and required Keycloak/Vercel setup are documented in [the production deployment guide](../deployment/README.md).
 
-Enable model inference with `ML_ENABLED=true`. The configured Python interpreter must have the packages in `backend/ml/requirements.txt` installed. The model files remain in the project root; the defaults above assume the backend is started from `backend/`.
+Enable model inference with `ML_ENABLED=true`. The configured Python interpreter must have the packages in `backend/ml/requirements.txt` and CPU PyTorch installed. The model files remain in the project root. Use [`run-local.ps1`](./run-local.ps1) to set absolute local paths and enable both adapters without changing the deployment defaults.
 
 ## Main API endpoints
 

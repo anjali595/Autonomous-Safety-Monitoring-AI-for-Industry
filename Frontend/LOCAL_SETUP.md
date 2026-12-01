@@ -47,7 +47,7 @@ This installs React, Vite, Tailwind CSS, Recharts, Lucide React, Three.js, and t
 
 ## Start the backend
 
-Follow the setup steps in [`backend/README.md`](../backend/README.md) to start the API on `http://localhost:8080`. The frontend permits that origin by default. Sensor or vision events must be ingested before measured values and risk assessments are available.
+Follow the setup steps in [`backend/README.md`](../backend/README.md) to start the API on `http://localhost:8080`. Use `backend\run-local.ps1` to enable the installed sensor and image/video models as well as the API. Starting Spring with `mvn spring-boot:run` alone leaves optional inference disabled. The frontend permits the local API origin by default. Sensor readings must be ingested before measured values and risk assessments are available.
 
 ## Start the frontend
 

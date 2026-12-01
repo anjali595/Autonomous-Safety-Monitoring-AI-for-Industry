@@ -55,7 +55,7 @@ void main(){
   c.g += bloom * 0.06;
   c = clamp(c, 0.0, 1.0);
 
-  fragColor = vec4(c, 1.0);
+  fragColor = vec4(c, mask);
 }`
 
 export default function ShaderBackground({ className = "", style = {} }) {
@@ -173,7 +173,7 @@ export default function ShaderBackground({ className = "", style = {} }) {
         width: "100%",
         height: "100%",
         display: "block",
-        background: "#000",
+        background: "transparent",
         willChange: "auto",
         ...style,
       }}

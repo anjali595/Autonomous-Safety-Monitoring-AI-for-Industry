@@ -573,7 +573,7 @@ html.dark {
 }
 
 .home-page--light .home-hero canvas {
-  opacity: 0 !important;
+  opacity: 0.62 !important;
 }
 
 .home-page--light .home-hero-shade--vertical {

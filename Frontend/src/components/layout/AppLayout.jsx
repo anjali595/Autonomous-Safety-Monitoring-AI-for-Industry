@@ -32,7 +32,7 @@ export default function AppLayout({
 
       {/* Sidebar — mobile */}
       <div className={`lg:hidden fixed top-0 left-0 z-40 h-full transition-transform duration-300 ${
-        mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        mobileOpen ? 'translate-x-0 pointer-events-auto' : '-translate-x-full pointer-events-none'
       }`}>
         <Sidebar
           collapsed={false}

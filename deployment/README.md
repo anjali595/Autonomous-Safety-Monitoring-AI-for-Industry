@@ -6,7 +6,7 @@ This Render blueprint is a public presentation/demo backend, not a safety-critic
 
 ## 1. Make the backend available to Render
 
-Render needs the repository root containing `render.yaml`, `backend/`, and `deployment/`. The previously published frontend-only GitHub repository does not contain the Spring API. Add the backend and deployment files to a repository Render can access, or deploy this workspace as a separate backend repository. Do not put database passwords or device keys in Git.
+Render needs the repository root containing `render.yaml`, `backend/`, and `deployment/`. These files are included in this repository; select the repository root when creating the Render Blueprint. If you deploy from a separate repository, copy the same backend and deployment files there. Do not put database passwords or device keys in Git.
 
 In Render, create a Blueprint from that repository and use the root `render.yaml`. It creates:
 

@@ -1,1068 +1,140 @@
-﻿# 🛡️ IndustrialGuard AI
+# IndustrialGuard AI
 
-### AI-Powered Proactive Industrial Safety Monitoring & Risk Intelligence Platform
+IndustrialGuard AI is a presentation-ready industrial safety monitoring prototype. It brings site-scoped sensor readings, PPE computer-vision events, risk assessments, alerts, incidents, and safety analytics into one web dashboard. Live hardware ingestion is supported alongside clearly labeled demo inputs.
 
-> **Project Status:** 🟡 Pre-Development / Ideation & Design Stage  
-> **Type:** B.Tech CSE Mini-Project  
-> **Team:** Anjali Kumari & Abhay Singh  
-> **Institution:** GLA University, Mathura  
-> **Team Number:** 125  
-> **Mentor:** Sir Govind Gupta
+> **Safety notice:** This is an academic/demo prototype, not a certified safety system. Do not rely on it as the sole means of detecting hazards or protecting people. Model predictions are estimates, not guarantees, and the platform does not control machinery or emergency stops.
 
----
+## What it does
 
-## 📌 Project Overview
+- **Site-scoped dashboard:** create/select sites and view only that site's readings, risk, alerts, incidents, and analytics.
+- **Sensors:** accept temperature, humidity, calibrated gas, smoke, and raw MQ-2 ADC readings. Real devices show online only after recent `LIVE` readings; imported or manual `DEMO` data never marks hardware online.
+- **Demo Lab:** submit sensor values together, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
+- **Safety workflow:** review risk assessments and alerts, track incidents through resolution, and explore site-specific trends.
+- **ESP32 integration:** an Arduino example sends DHT22 temperature/humidity and MQ-2 raw ADC readings over HTTPS using a site-scoped device key.
+- **Local persistence and deployment:** SQLite is used for local development; the Render presentation profile uses PostgreSQL. Vercel hosts the frontend.
 
-**IndustrialGuard AI** is a proposed AI-powered industrial safety monitoring platform designed to help safety teams identify potentially unsafe conditions earlier and manage safety events through a unified digital workflow.
+## Technology
 
-The idea is to combine **environmental sensor data** and **computer-vision events** into a single safety-intelligence pipeline.
+| Area | Stack |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Recharts |
+| API | Java 17+, Spring Boot, REST |
+| Local database | SQLite |
+| Presentation deployment database | PostgreSQL with Flyway |
+| ML / computer vision | Python, scikit-learn/joblib, Ultralytics YOLO, OpenCV |
+| Hardware example | ESP32 Arduino, DHT22, MQ-2 |
 
-Instead of relying on isolated CCTV observations, sensor readings, manual inspections, and incident records, IndustrialGuard AI is designed to connect these signals and produce:
+## Run locally (Windows / PowerShell)
 
-- Real-time safety status
-- Risk classification
-- Safety alerts
-- Incident records
-- Incident review and resolution
-- Historical safety analytics
+Prerequisites: Java 17+, Maven, Node.js (supported by the Vite version in `Frontend/package.json`), and Python 3.11 for local ML/vision inference.
 
-### Core idea
+### 1. Prepare Python inference (optional)
 
-**Capture → Validate → Process → Detect → Fuse Signals → Score Risk → Alert / Log Incident → Analyse & Learn**
+The backend API can run without Python inference. To enable the trained sensor and vision models, install their dependencies and keep the model artifacts at the project root:
 
-The project is currently a **planned architecture and development roadmap**. The implementation has **not yet been completed**. This README will be updated as development progresses.
-
----
-
-# 🎯 Problem We Are Solving
-
-Industrial safety information is often fragmented across:
-
-- CCTV systems
-- Environmental sensors
-- Manual inspections
-- Safety logs
-- Incident records
-
-This creates several challenges:
-
-1. **Delayed hazard awareness** — unsafe conditions may develop before a responsible person notices them.
-2. **Disconnected safety signals** — camera events and environmental readings may be viewed independently instead of together.
-3. **Reactive workflows** — teams may focus on responding to incidents instead of identifying leading indicators early.
-4. **Limited historical intelligence** — previously recorded incidents may not be converted into useful trends, hotspots, or preventive insights.
-
-### Our proposed direction
-
-IndustrialGuard AI aims to create an **intelligence layer** that connects these sources and supports human safety decision-making.
-
----
-
-# 💡 Proposed Solution
-
-IndustrialGuard AI will combine two primary intelligence streams.
-
-### 1. Environmental Intelligence
-
-The prototype is planned to monitor signals such as:
-
-- Temperature
-- Humidity
-- Gas
-- Smoke
-
-These readings can initially come from simulated data and may later be connected to an **ESP32 + low-cost sensors** for a physical demonstration.
-
-### 2. Computer Vision Intelligence
-
-A focused computer-vision MVP is planned for selected PPE scenarios, such as:
-
-- Safety helmet detection
-- Safety vest detection
-
-The vision component will analyse representative images/video and convert detections into safety events.
-
-### 3. Risk Fusion
-
-Outputs from sensor analysis and computer vision will be combined by a **Risk Fusion Engine**.
-
-Example:
-
-```text
-High Gas Risk
-      +
-High Temperature Risk
-      +
-Helmet Missing
-      ↓
- Risk Fusion Engine
-      ↓
-Overall Risk Assessment
-      ↓
-SAFE / WARNING / CRITICAL
+```powershell
+py -3.11 -m venv .venv-demo
+.\.venv-demo\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+.\.venv-demo\Scripts\python.exe -m pip install -r backend\ml\requirements.txt
 ```
 
-The fusion layer is intended to provide a unified view instead of treating every signal as an unrelated alert.
+Local model inference also requires `industrialguard_sensor_model.joblib` and `best.pt` at the project root. These artifacts are not required for the basic dashboard/API flow.
 
----
+### 2. Start the API
 
-# 🧭 Project Scope
+From the project root:
 
-## ✅ In Scope for the MVP
-
-- User and site setup
-- Role-based access
-- Environmental sensor ingestion
-- Sensor validation
-- Real-time dashboard
-- Sensor trend visualisation
-- ML-based risk classification
-- Selected PPE computer-vision detection
-- Multi-signal risk fusion
-- Real-time alerts
-- Incident creation
-- Incident review and resolution
-- Incident history
-- Basic safety analytics
-
-## ❌ Out of Scope for v1
-
-- Direct PLC control
-- Machine emergency-stop control
-- Fully autonomous industrial control
-- Facial recognition / biometric identification
-- Large-scale predictive maintenance
-- Native mobile application
-- Multi-site enterprise orchestration
-- Safety certification
-- Autonomous emergency response
-
-These boundaries are intentional so that the academic prototype remains technically achievable and safe.
-
----
-
-# 🏗️ Planned System Architecture
-
-```text
-                    INDUSTRIAL SITE
-                          │
-             ┌────────────┴────────────┐
-             │                         │
-        IoT Sensors                CCTV / Video
-             │                         │
-             ▼                         ▼
-      Data Ingestion Layer       Computer Vision Layer
-      FastAPI + WebSockets       PPE / Safety Detection
-             │                         │
-             ▼                         ▼
-       Data Validation            Vision Events
-             │                         │
-             ▼                         │
-      Feature Processing               │
-             │                         │
-             ▼                         │
-        ML Risk Engine                 │
-       Random Forest                   │
-             │                         │
-             └────────────┬────────────┘
-                          ▼
-                 RISK FUSION ENGINE
-                          │
-                          ▼
-                    RISK SCORE
-                          │
-               SAFE / WARNING / CRITICAL
-                          │
-              ┌───────────┴───────────┐
-              ▼                       ▼
-        Alert / Response          Incident Service
-              │                       │
-              └───────────┬───────────┘
-                          ▼
-                     Operational DB
-                          │
-                          ▼
-                   React Dashboard
-                          │
-                          ▼
-                  Analytics & Reports
+```powershell
+Set-Location backend
+.\run-local.ps1
 ```
 
-### Architectural principles
+The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode.
 
-- Modular
-- API-driven
-- Near-real-time
-- Explainable
-- Testable
-- Scalable in design
-- Hardware-independent at the prototype level
+The local SQLite database is created under `backend\`. Do not replace it with a real device feed unless the hardware is connected and configured.
 
----
+### 3. Start the frontend
 
-# 🔄 End-to-End Workflow
+In another terminal, from the project root:
 
-```text
-Capture
-  ↓
-Validate
-  ↓
-Extract Features / Process
-  ↓
-Detect
-  ↓
-Fuse Signals
-  ↓
-Score Risk
-  ↓
-Alert / Log Incident
-  ↓
-Analyse & Learn
+```powershell
+Set-Location Frontend
+npm ci
+$env:VITE_API_BASE_URL = "http://localhost:8080/api/v1"
+npm run dev
 ```
 
-A more complete lifecycle is:
+Open `http://127.0.0.1:5173`. The frontend environment variable can also be set in an untracked `Frontend\.env.local`.
 
-```text
-Capture
-→ Validate
-→ Process
-→ Score
-→ Alert
-→ Incident
-→ Review
-→ Resolve
-→ Retain / Delete
+### 4. Validate
+
+```powershell
+# From backend\
+mvn test
+
+# From Frontend\
+npm run build
 ```
 
-### Example
+The API health check is `http://localhost:8080/actuator/health`; Swagger UI is `http://localhost:8080/swagger-ui.html`.
 
-A possible future prototype scenario:
+## Sample CSV files
 
-```text
-Sensor:
-Gas level rises
+The files in [`samples/`](./samples/) can be uploaded from **Demo Lab** after selecting a site:
 
-        +
-        
-Camera:
-Worker without helmet
+- [`sensor-history-sample.csv`](./samples/sensor-history-sample.csv) — multiple time-stamped readings for temperature, humidity, gas, smoke, and MQ-2. The importer assigns it to the currently selected site. Imported rows are `DEMO` data and leave sensors offline. Adjust the illustrative timestamps if needed.
+- [`trained-model-test-sample.csv`](./samples/trained-model-test-sample.csv) — the trained model's 12 numeric features for batch prediction. Its exact feature names must be preserved. Predictions depend on the trained artifact and are not expected labels or guarantees.
 
-        ↓
+Sensor-history CSV format:
 
-Backend validates incoming data
-
-        ↓
-
-ML + Computer Vision
-
-        ↓
-
-Risk Fusion
-
-        ↓
-
-High / Critical risk
-
-        ↓
-
-Alert generated
-
-        ↓
-
-Incident created
-
-        ↓
-
-Supervisor reviews and records action
-
-        ↓
-
-Incident resolved
+```csv
+type,value,zone,recordedAt
+temperature,27.0,Assembly Line,2026-12-01T04:30:00Z
 ```
 
----
+`type` and `value` are required; `siteId`, `zone`, and ISO-8601 `recordedAt` are optional. If `siteId` is omitted, the selected site is used. CSV/JSON imports are validated as a batch before storage. Demo data is persisted and flows into that site's dashboard, history, alerts, and analytics.
 
-# 🤖 AI / ML Approach
-
-## Sensor Risk Classification
-
-The initial ML approach is a **Random Forest baseline classifier**.
-
-### Planned pipeline
+The model CSV must include these columns:
 
 ```text
-Raw Sensor Data
-      ↓
-Validation
-      ↓
-Data Cleaning
-      ↓
-Feature Engineering
-      ↓
-Train / Validation / Test Split
-      ↓
-Baseline Model Comparison
-      ↓
-Random Forest
-      ↓
-Risk Classification
+Temperature[C],Humidity[%],TVOC[ppb],eCO2[ppm],Raw H2,Raw Ethanol,Pressure[hPa],PM1.0,PM2.5,NC0.5,NC1.0,NC2.5
 ```
 
-### Planned input features
+## ESP32 live readings
 
-Examples include:
+The example firmware and wiring notes are in [`hardware/esp32/`](./hardware/esp32/README.md). Configure Wi-Fi, the API URL, trusted TLS CA, site ID, and the matching `SENSOR_INGEST_KEYS` secret in a local `secrets.h` copied from `secrets.example.h`. Never commit device credentials.
 
-- Temperature
-- Humidity
-- Gas level
-- Smoke level
-- Sensor changes over time
-- Rolling or derived features where useful
+- DHT22 sends temperature and humidity.
+- MQ-2 sends raw ADC counts (`mq2`), **not ppm**. Use a suitable voltage divider/level shifter; do not connect a 5 V analog output directly to an ESP32 ADC input.
+- Only calibrated gas sensors should send `gas` values in ppm.
+- Sensors are online only while their most recent reading is `LIVE` and within the backend's freshness window. Demo imports do not simulate connected hardware.
 
-### Planned output
+The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT, Modbus, and serial transports require a separate gateway/adapter.
 
-```text
-SAFE
-WARNING
-CRITICAL
-```
+## Deployment
 
-### Evaluation
+The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
 
-The model will be evaluated using:
+- **Vercel:** deploy `Frontend/` as the frontend.
+- **Render:** deploy the root `render.yaml` blueprint for the Spring API and managed PostgreSQL database.
+- Configure `VITE_API_BASE_URL`, `VITE_AUTH_MODE=demo`, the exact `CORS_ALLOWED_ORIGINS`, and a private site-scoped device key where needed.
 
-- Precision
-- Recall
-- F1-score
-- Confusion Matrix
+The Render `presentation` profile and frontend demo authentication are for showcases only: API writes are public, demo sign-in/sign-up do not create real accounts, and the signup code is not a security control. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
 
-Accuracy alone will not be used as the only success measure.
+## Main API routes
 
----
+- `POST /api/v1/sensors/readings` — live sensor reading
+- `POST /api/v1/device/readings` — site-keyed device reading
+- `POST /api/v1/sensors/readings/demo` — manual/demo batch
+- `POST /api/v1/sensors/readings/import?siteId=...` — CSV/JSON demo history
+- `POST /api/v1/ml/sensor-predictions/import?siteId=...` — trained-model CSV/JSON batch
+- `POST /api/v1/vision/predictions` — image/video PPE inference (when enabled)
 
-# 👁️ Computer Vision Approach
+See [`backend/README.md`](./backend/README.md) for API details and configuration.
 
-The first computer-vision MVP is intentionally focused on selected PPE scenarios.
+## Project
 
-### Planned flow
+B.Tech CSE mini-project, Team 125, GLA University, Mathura.
 
-```text
-Camera / Sample Video
-        ↓
-Frame Processing
-        ↓
-Object Detection
-        ↓
-Helmet / Vest Event
-        ↓
-Confidence + Metadata
-        ↓
-Risk Fusion
-```
-
-The CV component will be evaluated separately for detection quality and inference behaviour.
-
----
-
-# 🧠 Risk Fusion Engine
-
-The Risk Fusion Engine is the **decision layer** that combines multiple safety signals.
-
-It is not necessarily another ML model.
-
-For the MVP, it may use:
-
-- Rules
-- Thresholds
-- Confidence scores
-- Weighted signals
-
-### Example
-
-```text
-Sensor Risk       = HIGH
-Temperature Risk  = MEDIUM
-PPE Risk          = HIGH
-
-             ↓
-
-       Risk Fusion
-
-             ↓
-
-      Overall Risk
-          = CRITICAL
-```
-
-The exact thresholds and weighting strategy will be validated during development and testing.
-
----
-
-# 🖥️ Planned User Experience
-
-IndustrialGuard AI is designed around three main user roles.
-
-### 👷 Safety Officer
-
-Needs:
-
-- Live safety status
-- Active alerts
-- Incident details
-- Follow-up actions
-- Safety trends
-
-### 🦺 Shift Supervisor
-
-Needs:
-
-- Fast alerts
-- Event context
-- Local verification
-- Action notes
-- Incident closure / escalation
-
-### 🏭 Plant Manager
-
-Needs:
-
-- Safety trends
-- Hotspots
-- Resolution metrics
-- Long-term safety insights
-
----
-
-# 🔔 Alert vs Incident
-
-These two concepts are intentionally different.
-
-### Alert
-
-A notification that something requires attention.
-
-```text
-🚨 HIGH GAS LEVEL DETECTED
-```
-
-### Incident
-
-A tracked safety event containing context and workflow information.
-
-```text
-Incident ID: INC-001
-Severity: CRITICAL
-Source: Gas Sensor + CCTV
-Location: Zone A
-Time: 11:42 AM
-Status: Open
-```
-
-An incident can then be:
-
-```text
-Open → Review → Assign → Resolve
-```
-
----
-
-# 🔧 Planned Technology Stack
-
-### Frontend
-
-- React.js
-- Tailwind CSS
-- Recharts
-
-### Backend
-
-- Python
-- FastAPI
-- Uvicorn
-- WebSockets
-
-### AI / ML
-
-- Scikit-learn
-- Random Forest
-- Pandas
-- NumPy
-- Joblib
-
-### Computer Vision
-
-- OpenCV
-- Selected object-detection / CV model
-
-### Database
-
-- SQLite for the prototype
-- PostgreSQL-ready relational design for future scale-up
-
-### Optional Hardware
-
-- ESP32
-- MQ-series gas/smoke sensors
-- DHT22 or equivalent environmental sensor
-
-### Development
-
-- Git
-- GitHub
-- Python virtual environment
-
-> **Note:** The stack describes the planned implementation. Components may be refined during development based on dataset availability, testing results, and project constraints.
-
----
-
-# 🔐 Security & Privacy by Design
-
-Because the system may process workplace and camera-related information, privacy and security are part of the architecture.
-
-### Planned controls
-
-- Authentication
-- Role-Based Access Control (RBAC)
-- Least-privilege access
-- Input validation
-- Secure secret management
-- Audit logging
-- Minimal data retention
-- Access-controlled incident evidence
-- No biometric identification
-
-### Security principle
-
-> **Collect only what is necessary, protect what is collected, and avoid retaining raw data unnecessarily.**
-
-Raw video retention is not required for the core safety workflow and will be minimised where practical.
-
----
-
-# 🗃️ Planned Data Model
-
-Core entities planned for the MVP:
-
-```text
-User
-Site
-Sensor
-SensorReading
-VisionEvent
-RiskAssessment
-Incident
-Alert
-AuditLog
-```
-
-Conceptually:
-
-```text
-Site
- ├── Sensors
- │    └── SensorReadings
- │
- ├── Vision Events
- │
- ├── Risk Assessments
- │
- ├── Incidents
- │     └── Alerts / Actions
- │
- └── Audit Logs
-```
-
-The exact field-level schema will be finalised during implementation.
-
----
-
-# 🌐 Planned Backend Communication
-
-The backend will expose APIs for areas such as:
-
-- Sensor ingestion
-- Risk prediction
-- Vision events
-- Incident management
-- Analytics
-
-### Communication model
-
-```text
-React Dashboard
-      │
-      ├── REST API ───────────► FastAPI
-      │
-      └── WebSocket ◄────────── FastAPI
-                                │
-                      ┌─────────┼─────────┐
-                      ▼         ▼         ▼
-                     ML        CV      Database
-```
-
-### Why WebSockets?
-
-WebSockets are planned for near-real-time updates such as:
-
-- Risk changes
-- Sensor status
-- New alerts
-- Incident events
-
-The exact endpoint structure will be finalised during implementation.
-
----
-
-# 📊 Planned Dashboard
-
-The planned dashboard will provide a unified safety view.
-
-Potential sections:
-
-### Live Status
-
-- Overall site safety state
-- Risk score
-- Current sensor values
-- Active visual events
-
-### Alerts
-
-- Severity
-- Source
-- Timestamp
-- Location
-
-### Incidents
-
-- Open incidents
-- Assigned incidents
-- Resolved incidents
-- Incident history
-
-### Analytics
-
-- Risk trends
-- Hazard frequency
-- Hotspots
-- Resolution status
-
-The dashboard UI will be implemented after the backend and data flow are validated.
-
----
-
-# 🧪 Testing & Evaluation Plan
-
-The project will be evaluated at multiple levels.
-
-## ML Testing
-
-- Train/validation/test split
-- Precision
-- Recall
-- F1-score
-- Confusion matrix
-- Baseline comparison
-
-## Computer Vision Testing
-
-- Precision
-- Recall
-- False positives
-- False negatives
-- Inference behaviour
-
-## Backend Testing
-
-- Unit testing
-- Integration testing
-- API validation
-- Input validation
-- Error handling
-
-## Frontend Testing
-
-- Core user journeys
-- Dashboard updates
-- Alert workflows
-- Incident workflows
-
-## End-to-End Testing
-
-The complete path should work:
-
-```text
-Data
-→ Prediction
-→ Risk Fusion
-→ Alert
-→ Incident
-→ Review / Resolution
-```
-
----
-
-# 📈 Proposed MVP Success Metrics
-
-These are **project targets**, not completed results.
-
-| Area | Planned Target |
-|---|---|
-| Sensor ingestion | ≥95% valid records accepted without manual correction |
-| API performance | p95 ≤ 1000 ms for standard requests |
-| Event response | ≤3 seconds under prototype conditions |
-| Model evaluation | Report precision, recall, F1 and confusion matrix |
-| CV evaluation | Report precision, recall and inference behaviour |
-| Reliability | No unresolved critical defects before submission |
-| Traceability | Incidents contain timestamp, source, severity and resolution state |
-
-These targets will be measured only after implementation.
-
----
-
-# 🚀 Development Roadmap
-
-## Phase 1 — Requirements & Research
-
-- Finalise scope
-- Research datasets
-- Study competitor approaches
-- Finalise architecture
-- Define user workflows
-
-## Phase 2 — Data & Baseline ML
-
-- Prepare representative sensor dataset
-- Build preprocessing pipeline
-- Train baseline models
-- Evaluate Random Forest
-- Finalise risk-classification approach
-
-## Phase 3 — Backend Foundation
-
-- Build FastAPI application
-- Implement ingestion
-- Implement validation
-- Connect database
-- Create prediction service
-
-## Phase 4 — Computer Vision
-
-- Select PPE dataset/model
-- Build detection pipeline
-- Generate vision events
-- Evaluate selected scenario
-
-## Phase 5 — Risk Fusion & Incidents
-
-- Implement fusion logic
-- Implement risk states
-- Implement alerts
-- Implement incident lifecycle
-
-## Phase 6 — Frontend
-
-- Build React dashboard
-- Connect REST APIs
-- Add WebSocket updates
-- Add alerts and incident views
-- Add analytics
-
-## Phase 7 — Integration & Testing
-
-- End-to-end integration
-- Performance testing
-- Security checks
-- Model evaluation
-- Bug fixing
-
-## Phase 8 — Demonstration & Documentation
-
-- Controlled prototype demonstration
-- Final evaluation
-- Documentation
-- Presentation
-- Future roadmap
-
----
-
-# 🗓️ Current Project Status
-
-### Current stage: 🟡 Pre-Development
-
-### Completed / Established
-
-- Problem definition
-- Project scope
-- Market research
-- Competitor analysis
-- Gap analysis
-- Proposed solution
-- Architecture design
-- User workflows
-- MVP boundary
-- Technology stack
-- Testing strategy
-- Security/privacy approach
-- Mentor-approved synopsis
-
-### Not yet completed
-
-- Production implementation
-- Final ML model
-- Final CV model
-- Final database implementation
-- Final dashboard
-- Hardware integration
-- Performance results
-- Deployment
-- Pilot validation
-
-> This README intentionally does **not** claim completed functionality or measured model performance.
-
----
-
-# 📁 Planned Repository Structure
-
-The repository structure will evolve during implementation. A possible structure is:
-
-```text
-IndustrialGuard-AI/
-│
-├── README.md
-│
-├── documentation/
-│   ├── synopsis/
-│   ├── architecture/
-│   └── research/
-│
-├── backend/
-│   ├── app/
-│   ├── api/
-│   ├── services/
-│   ├── models/
-│   └── tests/
-│
-├── ml/
-│   ├── data/
-│   ├── notebooks/
-│   ├── preprocessing/
-│   ├── training/
-│   └── models/
-│
-├── computer-vision/
-│   ├── datasets/
-│   ├── inference/
-│   └── models/
-│
-├── frontend/
-│   ├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-│
-├── hardware/
-│   └── esp32/
-│
-└── tests/
-```
-
-This is a **planned structure**, not the current state of the repository.
-
----
-
-# 🔎 Market Context
-
-Existing commercial platforms already demonstrate that AI-based industrial safety monitoring is a real market category.
-
-Our research includes platforms such as:
-
-- Intenseye
-- Protex AI
-- Voxel
-- viAct
-- Visionify
-
-These platforms demonstrate capabilities around areas such as computer vision, PPE monitoring, safety events, operational intelligence, alerts and safety workflows.
-
-### Our positioning
-
-IndustrialGuard AI is **not claiming to outperform mature enterprise platforms**.
-
-Our proposed focus is:
-
-> **A simpler, modular, explainable safety-intelligence prototype designed around accessibility for smaller industrial facilities.**
-
----
-
-# 💼 Potential Product Direction
-
-The long-term product model could follow a B2B approach.
-
-Possible future components:
-
-- Safety monitoring subscription
-- Edge/IoT deployment package
-- Advanced analytics
-- Additional computer-vision scenarios
-- Multi-site support
-- Enterprise integrations
-
-No commercial pricing is being claimed at the current stage.
-
----
-
-# 🧩 Project Principles
-
-We will follow these principles throughout development:
-
-### 1. Build the MVP first
-
-Do not add advanced features before the core safety loop works.
-
-### 2. Measure instead of guessing
-
-Model and system claims should be supported by test results.
-
-### 3. Human-in-the-loop
-
-The system supports safety decisions; it does not autonomously control industrial machinery.
-
-### 4. Privacy by design
-
-Avoid unnecessary personal or video-data retention.
-
-### 5. Modular architecture
-
-Components should be replaceable without rebuilding the entire platform.
-
-### 6. Transparent documentation
-
-Clearly distinguish:
-
-- Proposed features
-- Implemented features
-- Measured results
-- Future scope
-
----
-
-# 👥 Team
-
-| Member | Role |
-|---|---|
-| **Anjali Kumari** | Tech Lead & ML/CV / Backend |
-| **Abhay Singh** | Product / Frontend / QA & Documentation |
-
-### Institution
-
-GLA University, Mathura
-
----
-
-# 📚 Documentation
-
-The repository is intended to contain project documentation as development progresses, including:
-
-- Project synopsis
-- System architecture
-- Data-flow diagrams
-- ERD
-- Technical design
-- ML evaluation
-- Testing reports
-- Presentation materials
-- Final documentation
-
----
-
-# ⚠️ Important Disclaimer
-
-IndustrialGuard AI is an **academic prototype**.
-
-It is not currently a certified industrial safety system and should not be used as a substitute for legally required safety procedures, qualified safety personnel, industrial controls, or certified safety equipment.
-
-The prototype will avoid autonomous machine-control decisions and will use controlled or representative data for development and evaluation.
-
----
-
-# 🤝 Contribution Workflow
-
-During development, the team plans to use:
-
-```text
-Issue / Task
-     ↓
-Development Branch
-     ↓
-Implementation
-     ↓
-Testing
-     ↓
-Review
-     ↓
-Merge
-```
-
-Recommended commit categories:
-
-```text
-feat:      new feature
-fix:       bug fix
-ml:        model/data changes
-cv:        computer vision changes
-docs:      documentation
-test:      testing
-refactor:  code restructuring
-```
-
----
-
-# 🏁 What Success Looks Like
-
-The MVP will be considered successful when this complete workflow works reliably:
-
-```text
-Sensor / Camera Input
-        ↓
-      Backend
-        ↓
-    Validation
-        ↓
-   ML / Computer Vision
-        ↓
-   Risk Fusion Engine
-        ↓
-   SAFE / WARNING / CRITICAL
-        ↓
-     Alert / Incident
-        ↓
-   Human Review & Action
-        ↓
-       Storage
-        ↓
-   Analytics & Learning
-```
-
-The goal is not to build the biggest safety platform.
-
-The goal is to demonstrate a **clear, technically sound, measurable and extensible safety-intelligence system**.
-
----
-
-# 📌 Repository Status
-
-**🟡 Working prototype; deployment configuration available; provider setup and operational validation still required**
-
-This README retains the original product proposal. The current project includes a React/Vite frontend, Spring Boot API, site-scoped demo and live sensor workflows, computer-vision upload flows, and an ESP32 telemetry example.
-
-Deployment configuration is included for a Vercel frontend and a Render API with managed PostgreSQL. Vercel's project root is `Frontend`; the Vercel rewrite configuration supports the single-page app's client-side routes. See [`deployment/README.md`](deployment/README.md) for the required environment variables and provider setup.
-
-The Vercel presentation setup uses simulated sign-in and signup (no persisted accounts); configure Keycloak OIDC for real account authentication and registration. The Render `presentation` profile leaves API routes unauthenticated, so use sample data only and never treat frontend sign-in as API security. Do not use this profile for real operational or safety-critical data.
-
----
-
-## ⭐ Project Vision
-
-> **Detect risk early. Combine intelligence. Alert the right person. Learn from every event.**
-
-**IndustrialGuard AI — from reactive safety monitoring to proactive safety intelligence.**
+- **Anjali Kumari** — Full-Stack Developer & AI/ML Lead
+- **Abhay Singh** — Frontend Developer & UX Designer

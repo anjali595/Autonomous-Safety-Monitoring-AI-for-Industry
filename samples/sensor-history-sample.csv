@@ -1,0 +1,16 @@
+type,value,zone,recordedAt
+temperature,27.0,Assembly Line,2026-12-01T04:30:00Z
+humidity,44.0,Assembly Line,2026-12-01T04:30:00Z
+gas,18.0,Assembly Line,2026-12-01T04:30:00Z
+smoke,3.0,Assembly Line,2026-12-01T04:30:00Z
+mq2,680,Assembly Line,2026-12-01T04:30:00Z
+temperature,27.4,Assembly Line,2026-12-01T04:40:00Z
+humidity,45.0,Assembly Line,2026-12-01T04:40:00Z
+gas,20.0,Assembly Line,2026-12-01T04:40:00Z
+smoke,4.0,Assembly Line,2026-12-01T04:40:00Z
+mq2,702,Assembly Line,2026-12-01T04:40:00Z
+temperature,27.8,Assembly Line,2026-12-01T04:50:00Z
+humidity,46.0,Assembly Line,2026-12-01T04:50:00Z
+gas,22.0,Assembly Line,2026-12-01T04:50:00Z
+smoke,4.0,Assembly Line,2026-12-01T04:50:00Z
+mq2,728,Assembly Line,2026-12-01T04:50:00Z
