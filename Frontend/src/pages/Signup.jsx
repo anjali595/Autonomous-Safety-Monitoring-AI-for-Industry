@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Eye, EyeOff, ArrowRight, Lock, Mail, User,
@@ -33,7 +33,7 @@ function FloatingOrbs() {
 
 const ACCESS_CODE = 'FUTURE2026';
 
-export default function Signup({ onLogin }) {
+export default function Signup({ onSignup, authConfigured, demoMode }) {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,6 +53,7 @@ export default function Signup({ onLogin }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!demoMode) return;
     if (accessCode.trim().toUpperCase() !== ACCESS_CODE) {
       setError('Invalid access code. Please contact your administrator.');
       return;
@@ -72,6 +73,15 @@ export default function Signup({ onLogin }) {
     setTimeout(() => { navigate('/login'); }, 2000);
   };
 
+  const handleProviderSignup = async () => {
+    setError('');
+    try {
+      await onSignup();
+    } catch (signupError) {
+      setError(signupError.message);
+    }
+  };
+
   const inputBase = "w-full pl-10 sm:pl-11 pr-4 py-3 sm:py-3.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/40 focus:bg-white/[0.05] transition-colors duration-200 text-sm";
   const inputWithToggle = "w-full pl-10 sm:pl-11 pr-11 sm:pr-12 py-3 sm:py-3.5 bg-white/[0.03] border rounded-xl text-white placeholder-gray-600 focus:outline-none focus:bg-white/[0.05] transition-colors duration-200 text-sm";
 
@@ -89,8 +99,8 @@ export default function Signup({ onLogin }) {
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4 sm:mb-6 success-pop">
               <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 text-emerald-400" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold text-white mb-2 font-display">Account Created!</h3>
-            <p className="text-xs sm:text-sm text-gray-500 mb-4">Redirecting you to sign in...</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-white mb-2 font-display">Demo Registration Complete</h3>
+            <p className="text-xs sm:text-sm text-gray-500 mb-4">No account was stored. Returning to demo sign-in...</p>
             <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-white/10 border-t-emerald-400 rounded-full animate-spin mx-auto" />
           </div>
         ) : (
@@ -112,7 +122,11 @@ export default function Signup({ onLogin }) {
 
             <div className="mb-5 sm:mb-8">
               <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 sm:mb-2 font-display">Create account</h2>
-              <p className="text-xs sm:text-sm text-gray-500">Staff registration — access code required</p>
+              <p className="text-xs sm:text-sm text-gray-500">
+                {demoMode
+                  ? 'Presentation demo registration — no account is stored.'
+                  : 'Create your organization account through Keycloak.'}
+              </p>
             </div>
 
             {error && (
@@ -124,7 +138,7 @@ export default function Signup({ onLogin }) {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+            {demoMode && <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
               {/* Full Name */}
               <div>
                 <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-name">Full Name</label>
@@ -216,7 +230,20 @@ export default function Signup({ onLogin }) {
                   <>Create Account <ArrowRight className="w-4 h-4" /></>
                 )}
               </button>
-            </form>
+            </form>}
+
+            {!demoMode && authConfigured && (
+              <button type="button" onClick={handleProviderSignup}
+                className="w-full py-3 sm:py-3.5 bg-white text-black font-semibold rounded-xl hover:bg-gray-100 transition-colors duration-200 flex items-center justify-center gap-2 text-sm">
+                Continue to Keycloak registration <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+
+            {!demoMode && !authConfigured && (
+              <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-100">
+                Configure the VITE_KEYCLOAK_URL, VITE_KEYCLOAK_REALM, and VITE_KEYCLOAK_CLIENT_ID deployment settings.
+              </p>
+            )}
 
             <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-white/[0.05]">
               <p className="text-xs sm:text-sm text-gray-500 text-center">

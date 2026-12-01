@@ -1,4 +1,4 @@
-import { Thermometer, Droplets, Wind, CloudFog, Wifi, WifiOff } from 'lucide-react';
+import { Thermometer, Droplets, Wind, CloudFog, Gauge, Wifi, WifiOff } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { LineChart, Line, ResponsiveContainer } from 'recharts';
 
@@ -7,6 +7,7 @@ const iconMap = {
   humidity: Droplets,
   gas: Wind,
   smoke: CloudFog,
+  mq2: Gauge,
 };
 
 const unitMap = {
@@ -14,6 +15,11 @@ const unitMap = {
   humidity: '%',
   gas: 'ppm',
   smoke: '%',
+  mq2: 'ADC counts',
+};
+
+const labelMap = {
+  mq2: 'MQ-2 Raw Signal',
 };
 
 const colorMap = {
@@ -49,7 +55,7 @@ export default function SensorCard({ type, data, delay = 0 }) {
             <Icon className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm text-text capitalize">{type}</h3>
+            <h3 className="font-semibold text-sm text-text">{labelMap[type] || type}</h3>
             <StatusBadge status={data.status} size="sm" />
           </div>
         </div>

@@ -2,7 +2,8 @@
 
 ### AI-Powered Proactive Industrial Safety Monitoring & Risk Intelligence Platform
 
-> **Project Status:** 🟡 Pre-Development / Ideation & Design Stage  
+> **Project Status:** 🟡 Production deployment baseline added; provider setup and operational validation still required
+> **Implemented Stack:** React + Vite, Spring Boot REST API, SQLite for local development, PostgreSQL/Flyway production profile, Keycloak OIDC, and optional Python sensor/CV adapters
 > **Type:** B.Tech CSE Mini-Project  
 > **Team:** Anjali Kumari & Abhay Singh  
 > **Institution:** GLA University, Mathura  
@@ -13,7 +14,7 @@
 
 ## 📌 Project Overview
 
-**IndustrialGuard AI** is a proposed AI-powered industrial safety monitoring platform designed to help safety teams identify potentially unsafe conditions earlier and manage safety events through a unified digital workflow.
+**IndustrialGuard AI** is an AI-powered industrial safety monitoring prototype designed to help safety teams review environmental readings, computer-vision events, alerts, incidents, and site-specific analytics in one workflow.
 
 The idea is to combine **environmental sensor data** and **computer-vision events** into a single safety-intelligence pipeline.
 
@@ -30,7 +31,16 @@ Instead of relying on isolated CCTV observations, sensor readings, manual inspec
 
 **Capture → Validate → Process → Detect → Fuse Signals → Score Risk → Alert / Log Incident → Analyse & Learn**
 
-The project is currently a **planned architecture and development roadmap**. The implementation has **not yet been completed**. This README will be updated as development progresses.
+The workspace contains a React frontend and Spring Boot backend with demo-data ingestion, site-scoped workflows, sensor-model predictions, and image/video PPE inference. Production deployment scaffolding targets Vercel and Render; see [the deployment guide](../deployment/README.md). The remainder of this README preserves the original product proposal; references to FastAPI, WebSockets, and direct hardware drivers are roadmap material rather than implemented features.
+
+### Deployment and operational limitations
+
+- Real account authentication uses Keycloak OIDC and `SAFETY_VIEWER`, `SAFETY_OPERATOR`, and `SAFETY_ADMIN` roles. The Vercel presentation setup may explicitly enable simulated demo sign-in/signup with `VITE_AUTH_MODE=demo`; it does not persist accounts or authenticate users.
+- The production profile uses PostgreSQL and Flyway migrations. Render provisioning, Keycloak realm/client setup, Vercel environment variables, and backup/restore verification still require operator action.
+- Live readings can be accepted through the site-key-protected HTTPS gateway contract. Native MQTT, Modbus, serial, vendor-specific drivers, and physical hardware testing are not included because sensor models/protocols are not yet known.
+- The production API image keeps Python/YOLO inference disabled. Model-serving deployment and artifact delivery must be designed separately.
+- Monitoring is limited to a health endpoint and host-provided logs; configure external uptime alerts, log retention, response procedures, and tested database restore.
+- This is single-organization access control. Site-level staff membership/tenant isolation and safety certification are not implemented.
 
 ---
 
@@ -496,7 +506,7 @@ Open → Review → Assign → Resolve
 ### Database
 
 - SQLite for the prototype
-- PostgreSQL-ready relational design for future scale-up
+- PostgreSQL with Flyway migrations in the production profile
 
 ### Optional Hardware
 
@@ -787,22 +797,15 @@ These targets will be measured only after implementation.
 
 # 🗓️ Current Project Status
 
-### Current stage: 🟡 Pre-Development
+### Current stage: 🟡 Working MVP prototype
 
 ### Completed / Established
 
-- Problem definition
-- Project scope
-- Market research
-- Competitor analysis
-- Gap analysis
-- Proposed solution
-- Architecture design
-- User workflows
-- MVP boundary
-- Technology stack
-- Testing strategy
-- Security/privacy approach
+- React dashboard, sensor, alert, incident, analytics, settings, and demo-data workflows
+- Spring Boot REST API for sites, sensors, risk, alerts, incidents, vision, and analytics
+- Site-scoped data and grouped demo sensor input
+- Python adapters for the trained sensor model and YOLO image/video inference
+- Backend integration tests and frontend production build
 - Mentor-approved synopsis
 
 ### Not yet completed
@@ -866,7 +869,7 @@ IndustrialGuard-AI/
 └── tests/
 ```
 
-This is a **planned structure**, not the current state of the repository.
+This is the original proposed structure. The implemented frontend is in `Frontend/` and the Spring Boot API is in `backend/`; hardware and separate FastAPI services are not implemented.
 
 ---
 
@@ -1051,9 +1054,9 @@ The goal is to demonstrate a **clear, technically sound, measurable and extensib
 
 # 📌 Repository Status
 
-**🟡 Pre-Development**
+**🟡 Production deployment baseline added; not yet deployed or certified for safety-critical use**
 
-This README represents the **planned project direction at the ideation/design stage**.
+This README includes the original product proposal and roadmap. Before operational deployment, configure the selected providers, validate the deployed environment and hardware gateways, and complete monitoring, backup/restore, access-policy, and safety-validation work in [the deployment guide](../deployment/README.md).
 
 As implementation progresses, we will update:
 

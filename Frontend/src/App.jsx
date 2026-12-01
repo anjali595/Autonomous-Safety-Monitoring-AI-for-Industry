@@ -16,11 +16,23 @@ import DemoLab from './pages/DemoLab';
 import { users } from './data/mockData';
 import { getRiskAssessment } from './services/riskService';
 import { getSites } from './services/siteService';
+import {
+  getCurrentUser,
+  initializeAuth,
+  isAuthConfigured,
+  isDemoAuthEnabled,
+  signIn,
+  signOut,
+} from './services/authService';
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [selectedSite, setSelectedSite] = useState(() => localStorage.getItem('ig-selected-site') || 'plant-a');
   const [sites, setSites] = useState([]);
+  const [sitesLoaded, setSitesLoaded] = useState(false);
+  const [siteLoadAttempt, setSiteLoadAttempt] = useState(0);
   const [siteLoadError, setSiteLoadError] = useState('');
   const [currentUser, setCurrentUser] = useState(users[0]);
   const [systemState, setSystemState] = useState(null);
@@ -28,20 +40,49 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    initializeAuth()
+      .then((signedIn) => {
+        if (!active) return;
+        setAuthenticated(signedIn);
+        setCurrentUser(getCurrentUser() || users[0]);
+        setAuthError('');
+      })
+      .catch((error) => {
+        if (active) setAuthError(error.message);
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) {
+      setSites([]);
+      setSitesLoaded(false);
+      setSiteLoadError('');
+      return undefined;
+    }
+    let active = true;
+    setSitesLoaded(false);
     getSites()
       .then((availableSites) => {
         if (!active) return;
         setSites(availableSites);
+        setSitesLoaded(true);
         setSiteLoadError('');
-        if (!availableSites.some((site) => site.id === selectedSite)) {
-          setSelectedSite(availableSites[0]?.id || '');
-        }
+        setSelectedSite((current) => availableSites.some((site) => site.id === current)
+          ? current
+          : availableSites[0]?.id || '');
       })
       .catch((error) => {
-        if (active) setSiteLoadError(error.message);
+        if (active) {
+          setSitesLoaded(true);
+          setSiteLoadError(error.message);
+        }
       });
     return () => { active = false; };
-  }, []);
+  }, [authenticated, siteLoadAttempt]);
 
   useEffect(() => {
     if (selectedSite) localStorage.setItem('ig-selected-site', selectedSite);
@@ -58,6 +99,11 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
+    if (!authenticated || !sitesLoaded || !selectedSite
+      || !sites.some((site) => site.id === selectedSite)) {
+      setSystemState(null);
+      return undefined;
+    }
     let active = true;
     async function refreshSystemState() {
       try {
@@ -74,13 +120,37 @@ export default function App() {
       active = false;
       clearInterval(interval);
     };
-  }, [selectedSite]);
+  }, [authenticated, selectedSite, sites, sitesLoaded]);
 
-  const handleLogin = () => {
-    setAuthenticated(true);
+  const handleLogin = async () => {
+    setAuthError('');
+    try {
+      const result = await signIn();
+      if (result === 'demo') {
+        setAuthenticated(true);
+        setCurrentUser(users[0]);
+      }
+    } catch (error) {
+      setAuthError(error.message);
+      throw error;
+    }
   };
 
-  const handleLogout = () => {
+  const handleSignup = async () => {
+    setAuthError('');
+    try {
+      await signIn({ register: true });
+    } catch (error) {
+      setAuthError(error.message);
+      throw error;
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!isDemoAuthEnabled()) {
+      await signOut();
+      return;
+    }
     setAuthenticated(false);
   };
 
@@ -91,15 +161,69 @@ export default function App() {
     setSiteLoadError('');
   };
 
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <p className="text-sm text-gray-400">Connecting to secure sign-in...</p>
+      </div>
+    );
+  }
+
   if (!authenticated) {
     return (
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login onLogin={handleLogin} />} />
-          <Route path="/signup" element={<Signup onLogin={handleLogin} />} />
+          <Route
+            path="/login"
+            element={
+              <Login
+                onLogin={handleLogin}
+                authConfigured={isAuthConfigured()}
+                demoMode={isDemoAuthEnabled()}
+                error={authError}
+              />
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <Signup
+                onSignup={handleSignup}
+                authConfigured={isAuthConfigured()}
+                demoMode={isDemoAuthEnabled()}
+                error={authError}
+              />
+            }
+          />
           <Route path="*" element={<Home onLogin={handleLogin} darkMode={darkMode} setDarkMode={setDarkMode} />} />
         </Routes>
       </BrowserRouter>
+    );
+  }
+
+  if (!sitesLoaded) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <p className="text-sm text-gray-400">Loading sites...</p>
+      </div>
+    );
+  }
+
+  if (siteLoadError) {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-sm text-red-300">Unable to load sites: {siteLoadError}</p>
+        <button
+          type="button"
+          onClick={() => setSiteLoadAttempt((attempt) => attempt + 1)}
+          className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black"
+        >
+          Retry
+        </button>
+        <button type="button" onClick={handleLogout} className="text-sm text-gray-400 underline">
+          Sign out
+        </button>
+      </div>
     );
   }
 

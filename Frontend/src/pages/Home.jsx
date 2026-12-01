@@ -257,7 +257,7 @@ export default function Home({ onLogin, darkMode, setDarkMode }) {
         </div>
 
         {/* Scroll indicator — centered */}
-        <div className="absolute inset-x-0 bottom-6 sm:bottom-8 z-20 flex items-center justify-center scroll-bounce">
+        <div className="absolute inset-x-0 bottom-6 sm:bottom-8 z-[5] flex items-center justify-center scroll-bounce">
           <button
             onClick={() => scrollToSection('capabilities')}
             className="flex flex-col items-center gap-2 text-center cursor-pointer group"

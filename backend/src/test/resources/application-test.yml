@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:industrialguard;MODE=LEGACY;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  sql:
+    init:
+      mode: never
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://keycloak.example/realms/industrialguard
+          jwk-set-uri: https://keycloak.example/realms/industrialguard/protocol/openid-connect/certs
+
+industrialguard:
+  cors:
+    allowed-origins: http://localhost:5173
+  ml:
+    enabled: false
+  sensor:
+    ingest-keys: plant-a=test-site-key;plant-b=other-site-key

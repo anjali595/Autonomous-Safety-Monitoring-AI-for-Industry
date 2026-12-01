@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Eye, EyeOff, ArrowRight, Lock, Mail,
@@ -30,21 +30,41 @@ function FloatingOrbs() {
   );
 }
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, authConfigured, demoMode, error }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+  const [requestError, setRequestError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setRequestError('');
     setLoading(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setLoading(false);
-    if (onLogin) onLogin();
-    navigate('/');
+    try {
+      if (!demoMode) {
+        await onLogin();
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await onLogin();
+      navigate('/');
+    } catch (signInError) {
+      setRequestError(signInError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProviderLogin = async () => {
+    setRequestError('');
+    try {
+      await onLogin();
+    } catch (signInError) {
+      setRequestError(signInError.message);
+    }
   };
 
   return (
@@ -74,10 +94,20 @@ export default function Login({ onLogin }) {
 
           <div className="mb-6 sm:mb-8">
             <h2 className="text-xl sm:text-2xl font-bold text-white mb-1.5 sm:mb-2 font-display">Sign in</h2>
-            <p className="text-xs sm:text-sm text-gray-500">Enter your credentials to access your dashboard</p>
+            <p className="text-xs sm:text-sm text-gray-500">
+              {demoMode
+                ? 'Presentation demo access — credentials are not verified.'
+                : 'Continue with your organization account through Keycloak.'}
+            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+          {(error || requestError) && (
+            <p role="alert" className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-200">
+              {requestError || error}
+            </p>
+          )}
+
+          {demoMode && <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
             <div>
               <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="login-email">Email</label>
               <div className="relative">
@@ -131,7 +161,20 @@ export default function Login({ onLogin }) {
                 <>Sign In <ArrowRight className="w-4 h-4" /></>
               )}
             </button>
-          </form>
+          </form>}
+
+          {!demoMode && authConfigured && (
+            <button type="button" onClick={handleProviderLogin}
+              className="w-full py-3 sm:py-3.5 bg-white text-black font-semibold rounded-xl hover:bg-gray-100 transition-colors duration-200 flex items-center justify-center gap-2 text-sm">
+              Continue with Keycloak <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+
+          {!demoMode && !authConfigured && (
+            <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-100">
+              Configure the VITE_KEYCLOAK_URL, VITE_KEYCLOAK_REALM, and VITE_KEYCLOAK_CLIENT_ID deployment settings.
+            </p>
+          )}
 
           <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-white/[0.05]">
             <p className="text-xs sm:text-sm text-gray-500 text-center">
@@ -141,7 +184,9 @@ export default function Login({ onLogin }) {
           </div>
 
           <p className="mt-4 sm:mt-6 text-center text-[9px] sm:text-[10px] text-gray-700 login-fade-in" style={{ animationDelay: '1s' }}>
-            Demo — Click Sign In to enter the dashboard
+            {demoMode
+              ? 'Demo only — sign-in is simulated and does not create an account.'
+              : 'Your organization identity provider handles sign-in and password reset.'}
           </p>
         </div>
       </div>

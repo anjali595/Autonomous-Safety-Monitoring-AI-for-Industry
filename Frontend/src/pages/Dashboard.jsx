@@ -101,7 +101,7 @@ export default function Dashboard() {
         <KPICard title="Overall Risk Score" value={risk ? risk.score : '—'} icon={ShieldAlert} color={risk?.score >= 65 ? 'critical' : risk?.score >= 30 ? 'warning' : 'safe'} trend={risk?.score >= 30 ? 'up' : 'down'} trendLabel={risk ? (risk.score >= 30 ? 'Elevated' : 'Low') : 'No data'} delay={1} />
         <KPICard title="Active Alerts" value={activeAlerts.length} icon={AlertTriangle} color={activeAlerts.length > 3 ? 'critical' : activeAlerts.length > 0 ? 'warning' : 'safe'} delay={2} />
         <KPICard title="Open Incidents" value={incidents.filter(i => i.status !== 'resolved').length} icon={FileText} color="primary" delay={3} />
-        <KPICard title="Sensors Online" value={`${sensorsOnline}/4`} icon={Activity} color="safe" delay={4} />
+        <KPICard title="Sensors Online" value={`${sensorsOnline}/${Object.keys(sensors || {}).length}`} icon={Activity} color="safe" delay={4} />
         <KPICard title="Critical Alerts Today" value={criticalToday} icon={Zap} color={criticalToday > 0 ? 'critical' : 'safe'} delay={5} />
       </div>
 

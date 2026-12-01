@@ -1,3 +1,5 @@
+import { getAccessToken } from './authService';
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1')
   .replace(/\/+$/, '');
 
@@ -5,6 +7,8 @@ export async function apiRequest(path, { method = 'GET', body, ...options } = {}
   const headers = new Headers(options.headers || {});
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isFormData) headers.set('Content-Type', 'application/json');
+  const accessToken = await getAccessToken();
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,

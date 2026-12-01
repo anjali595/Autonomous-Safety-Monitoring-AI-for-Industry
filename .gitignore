@@ -1,0 +1,33 @@
+# Frontend build output and dependencies
+Frontend/node_modules/
+Frontend/dist/
+
+# Java build output
+backend/target/
+
+# Python virtual environments and caches
+.venv/
+.venv-*/
+**/__pycache__/
+*.py[cod]
+
+# Local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Device credentials
+hardware/esp32/secrets.h
+
+# Editor and operating-system files
+.vscode/
+.DS_Store
+Thumbs.db

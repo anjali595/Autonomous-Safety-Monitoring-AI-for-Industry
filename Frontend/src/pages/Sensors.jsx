@@ -13,11 +13,14 @@ const chartColors = {
   humidity: '#3b82f6',
   gas: '#f59e0b',
   smoke: '#8b5cf6',
+  mq2: '#14b8a6',
 };
 
 function CustomTooltip({ active, payload, label, sensorType }) {
   if (!active || !payload?.length) return null;
-  const unit = sensorType === 'temperature' ? '°C' : sensorType === 'humidity' ? '%' : sensorType === 'gas' ? 'ppm' : '%';
+  const unit = sensorType === 'temperature' ? '°C'
+    : sensorType === 'gas' ? 'ppm'
+      : sensorType === 'mq2' ? 'ADC counts' : '%';
   return (
     <div className="bg-surface-raised rounded-lg shadow-lg border border-border p-3 text-sm">
       <p className="font-medium text-text">{label}</p>
@@ -132,7 +135,7 @@ export default function Sensors() {
         <div className="bg-surface rounded-xl border border-border p-6 animate-fade-in-up">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-semibold text-text capitalize">{selectedSensor} — History</h3>
+              <h3 className="text-lg font-semibold text-text">{selectedDef?.label || selectedSensor} — History</h3>
               <p className="text-sm text-text-muted">{selectedDef?.zone || ''} · Last 6 hours</p>
             </div>
             <div className="flex items-center gap-3">
@@ -163,7 +166,7 @@ export default function Sensors() {
           </div>
 
           {/* Thresholds info */}
-          {selectedDef && (
+          {selectedDef && selectedSensor !== 'mq2' && (
             <div className="mt-4 flex items-center gap-6 text-xs text-text-muted">
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-safe" />
@@ -178,6 +181,11 @@ export default function Sensors() {
                 Critical: ≥{selectedDef.thresholds.critical[0]} {selectedDef.unit}
               </span>
             </div>
+          )}
+          {selectedSensor === 'mq2' && (
+            <p className="mt-4 text-xs text-text-muted">
+              Raw ADC signal only; it is not a calibrated gas concentration and does not affect risk scoring.
+            </p>
           )}
         </div>
       )}

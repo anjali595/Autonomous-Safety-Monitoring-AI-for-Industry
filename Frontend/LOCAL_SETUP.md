@@ -76,13 +76,13 @@ npm run dev -- --host 0.0.0.0
 
 Only expose the server on a trusted network.
 
-## Sign in to the demo
+## Sign in
 
-Select **Access Dashboard** or **Sign In** on the landing page, then use the sign-in form's demo action to enter the dashboard. This frontend currently has no credential verification or server-backed authentication; the demo sign-in action only changes the client-side app state.
+For presentation demo access, set `VITE_AUTH_MODE=demo` before starting Vite. Demo sign-in does not verify credentials, and signup is a client-side simulation that does not save accounts; the demo access code is `FUTURE2026` and is not a security control. To use real sign-in and registration locally, configure `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, and `VITE_KEYCLOAK_CLIENT_ID` for a Keycloak browser client and set `VITE_AUTH_MODE=oidc`. The signup page then redirects to Keycloak's registration flow; account creation must be enabled in the realm.
 
 The dashboard, sensors, alerts, incidents, and analytics pages use the backend API. Sensor and risk views refresh periodically. A missing reading is shown as offline; the frontend does not generate sample measurements or predictions.
 
-Sign-in and sign-up remain demo-only because the backend does not provide authentication endpoints. User profiles, site choices, and settings are also local frontend data.
+The backend does not provide username/password endpoints; Keycloak owns user authentication and registration. The `presentation` backend profile accepts unauthenticated API requests, so Keycloak sign-in alone does not secure deployed API data. User profiles, site choices, and settings are also local frontend data.
 
 The desktop login and signup pages also display an interactive Three.js animation. A browser with WebGL enabled is needed to render it; if WebGL is unavailable, the component displays an explanatory error instead of the scene.
 

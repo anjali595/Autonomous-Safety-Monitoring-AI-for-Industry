@@ -1,0 +1,56 @@
+server:
+  port: ${SERVER_PORT:${PORT:8080}}
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: industrialguard-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:sqlite:./industrialguard.db}
+    driver-class-name: ${DATABASE_DRIVER:org.sqlite.JDBC}
+  flyway:
+    enabled: false
+  jpa:
+    database-platform: ${DATABASE_PLATFORM:org.hibernate.community.dialect.SQLiteDialect}
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+industrialguard:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+  sites:
+    seed-demo-data: ${SEED_DEMO_DATA:true}
+  sensor:
+    ingest-keys: ${SENSOR_INGEST_KEYS:}
+  ml:
+    enabled: ${ML_ENABLED:false}
+    python: ${ML_PYTHON:python}
+    script: ${ML_SCRIPT:./ml/predict.py}
+    model: ${ML_MODEL:../industrialguard_sensor_model.joblib}
+    timeout-seconds: ${ML_TIMEOUT_SECONDS:20}
+    vision-script: ${ML_VISION_SCRIPT:./ml/predict_yolo.py}
+    vision-model: ${ML_VISION_MODEL:../best.pt}
+    vision-timeout-seconds: ${ML_VISION_TIMEOUT_SECONDS:120}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

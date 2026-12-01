@@ -1,4 +1,4 @@
-# 🛡️ IndustrialGuard AI
+﻿# 🛡️ IndustrialGuard AI
 
 ### AI-Powered Proactive Industrial Safety Monitoring & Risk Intelligence Platform
 
@@ -1051,23 +1051,13 @@ The goal is to demonstrate a **clear, technically sound, measurable and extensib
 
 # 📌 Repository Status
 
-**🟡 Pre-Development**
+**🟡 Working prototype; deployment configuration available; provider setup and operational validation still required**
 
-This README represents the **planned project direction at the ideation/design stage**.
+This README retains the original product proposal. The current project includes a React/Vite frontend, Spring Boot API, site-scoped demo and live sensor workflows, computer-vision upload flows, and an ESP32 telemetry example.
 
-As implementation progresses, we will update:
+Deployment configuration is included for a Vercel frontend and a Render API with managed PostgreSQL. Vercel's project root is `Frontend`; the Vercel rewrite configuration supports the single-page app's client-side routes. See [`deployment/README.md`](deployment/README.md) for the required environment variables and provider setup.
 
-- Architecture
-- Installation instructions
-- Environment variables
-- API documentation
-- Dataset sources
-- Model details
-- Screenshots
-- Benchmarks
-- Test results
-- Deployment instructions
-- Completed features
+The Vercel presentation setup uses simulated sign-in and signup (no persisted accounts); configure Keycloak OIDC for real account authentication and registration. The Render `presentation` profile leaves API routes unauthenticated, so use sample data only and never treat frontend sign-in as API security. Do not use this profile for real operational or safety-critical data.
 
 ---
 

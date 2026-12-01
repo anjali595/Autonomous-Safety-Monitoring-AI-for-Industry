@@ -1,0 +1,6 @@
+target
+.venv
+.venv-demo
+*.sqlite
+*.db
+*.log

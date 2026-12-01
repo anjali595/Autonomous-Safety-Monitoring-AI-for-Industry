@@ -18,17 +18,17 @@ const SCENARIOS = {
   safe: {
     label: 'Safe shift',
     description: 'Normal operating conditions',
-    readings: { temperature: 27, humidity: 44, gas: 18, smoke: 4 },
+    readings: { temperature: 27, humidity: 44, gas: 18, smoke: 4, mq2: 680 },
   },
   warning: {
     label: 'Elevated conditions',
     description: 'Test warning alerts and risk scoring',
-    readings: { temperature: 38, humidity: 66, gas: 62, smoke: 12 },
+    readings: { temperature: 38, humidity: 66, gas: 62, smoke: 12, mq2: 1280 },
   },
   critical: {
     label: 'Critical incident',
     description: 'Test critical alerts and dashboard response',
-    readings: { temperature: 48, humidity: 82, gas: 95, smoke: 36 },
+    readings: { temperature: 48, humidity: 82, gas: 95, smoke: 36, mq2: 2048 },
   },
 };
 
@@ -108,6 +108,7 @@ export default function DemoLab() {
     humidity: '44',
     gas: '18',
     smoke: '4',
+    mq2: '680',
   });
   const [zone, setZone] = useState('Zone A — Assembly Line');
   const [cameraId, setCameraId] = useState('CAM-DEMO-01');
@@ -333,7 +334,7 @@ export default function DemoLab() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel
           title="Run a sensor scenario"
-          description="One click submits four timestamped demo readings together. This does not replace or modify physical sensor input."
+          description="One click submits five timestamped demo readings together. This does not replace or modify physical sensor input."
           icon={Activity}
         >
           <p className="mb-4 rounded-lg bg-surface-alt px-3 py-2 text-sm text-text-muted">
@@ -362,7 +363,7 @@ export default function DemoLab() {
 
         <Panel
           title="Enter all sensor readings together"
-          description="Submit temperature, humidity, gas, and smoke in one atomic demo batch. The full site risk assessment and related alerts are recalculated together."
+          description="Submit temperature, humidity, gas, smoke, and the raw MQ-2 ADC signal together. The raw signal is stored but is not treated as calibrated gas ppm or used for risk scoring."
           icon={FileSpreadsheet}
         >
           <form onSubmit={submitManualReading} className="space-y-4">
@@ -387,7 +388,7 @@ export default function DemoLab() {
             </div>
             <button type="submit" disabled={Boolean(busy)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60">
               {busy === 'manual' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              Submit all 4 demo readings
+              Submit all {definitions.length} demo readings
             </button>
           </form>
           <ResultNotice notice={notices.manual} error={errors.manual} />
@@ -397,7 +398,7 @@ export default function DemoLab() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel
           title="Import sensor history"
-          description="Upload CSV or JSON rows of temperature, humidity, gas, and smoke readings. Each row is validated and ingested into normal monitoring, charts, alert, and risk workflows."
+          description="Upload CSV or JSON rows of temperature, humidity, gas, smoke, and MQ-2 raw ADC readings. Each row is validated and ingested into the selected site's monitoring workflow."
           icon={Upload}
         >
           <form onSubmit={submitSensorFile} className="space-y-4">

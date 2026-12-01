@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: industrialguard-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: presentation
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: industrialguard-db
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: industrialguard-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: industrialguard-db
+          property: database
+      - key: DATABASE_USER
+        fromDatabase:
+          name: industrialguard-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: industrialguard-db
+          property: password
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SENSOR_INGEST_KEYS
+        sync: false
+      - key: ML_ENABLED
+        value: "false"
+
+databases:
+  - name: industrialguard-db
+    databaseName: industrialguard
+    user: industrialguard
+    plan: basic-256mb
