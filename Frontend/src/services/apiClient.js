@@ -1,9 +1,20 @@
 import { getAccessToken } from './authService';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1')
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const API_BASE_URL = (
+  configuredApiBaseUrl && !configuredApiBaseUrl.includes('<')
+    ? configuredApiBaseUrl
+    : import.meta.env.DEV
+      ? 'http://localhost:8080/api/v1'
+      : ''
+)
   .replace(/\/+$/, '');
 
 export async function apiRequest(path, { method = 'GET', body, ...options } = {}) {
+  if (!API_BASE_URL) {
+    throw new Error('Backend API is not configured. Set VITE_API_BASE_URL to your deployed backend URL ending in /api/v1.');
+  }
+
   const headers = new Headers(options.headers || {});
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isFormData) headers.set('Content-Type', 'application/json');

@@ -38,6 +38,8 @@ VITE_API_BASE_URL=https://<render-api-host>/api/v1
 VITE_AUTH_MODE=demo
 ```
 
+Replace the example host with the actual public Render service URL; do not leave the placeholder or use `localhost`. A Vercel browser app cannot reach the Spring API running on a developer's computer. These `VITE_*` values are public build-time configuration, so add them as **Config**, then redeploy the frontend.
+
 This restores the prior sign-in/sign-up presentation and works without an identity provider. Demo sign-in is simulated; signup validates the presentation form but does not create or persist an account. The demo signup code (`FUTURE2026`) is public in the frontend and is not an access-control measure. The Render `presentation` API is also publicly writable, so use sample data only.
 
 For real account sign-in and registration instead, set the following Vercel variables and do not set `VITE_AUTH_MODE=demo`:
