@@ -3,7 +3,7 @@
 This Arduino sketch sends DHT22 temperature/humidity and the MQ-2's raw ADC signal to IndustrialGuard every 10 seconds. It uses the same site-scoped device endpoint as other gateways:
 
 ```http
-POST https://<render-api-host>/api/v1/device/readings
+POST https://<your-project>.vercel.app/api/v1/device/readings
 X-Device-Key: <site-device-key>
 Content-Type: application/json
 ```
@@ -24,7 +24,7 @@ Example payload:
 
 1. Install the Arduino ESP32 board support and the **DHT sensor library by Adafruit** (plus **Adafruit Unified Sensor**).
 2. Copy `secrets.example.h` to `secrets.h`; keep `secrets.h` private and do not commit it.
-3. Set Wi-Fi name/password, the Render API URL, `SITE_ID`, and `DEVICE_KEY` in `secrets.h`. The key must match the `siteId=secret` entry in Render's `SENSOR_INGEST_KEYS`.
+3. Set Wi-Fi name/password, the Vercel project API URL, `SITE_ID`, and `DEVICE_KEY` in `secrets.h`. The key must match the `siteId=secret` entry in the Vercel backend's `SENSOR_INGEST_KEYS`.
 4. Put the trusted CA certificate for the API host into `IG_API_ROOT_CA` in `secrets.h`. TLS verification is enabled; the sketch refuses to send if this is blank.
 5. Select the ESP32 board/port, flash, and open Serial Monitor at 115200 baud. HTTP status `201` means a reading was accepted.
 

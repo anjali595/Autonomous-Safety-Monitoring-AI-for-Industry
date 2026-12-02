@@ -1,87 +1,60 @@
-# Presentation deployment (Vercel + Render)
+# Free presentation deployment
 
-Vercel hosts the React/Vite frontend. The Spring Boot API cannot run as a Vercel static site, so the presentation setup runs the API on Render and stores data in a managed PostgreSQL database. The Render blueprint at the project root provisions one API and one database; Flyway creates/validates the schema on startup.
+## Recommended: one Vercel project
 
-This Render blueprint is a public presentation/demo backend, not a safety-critical deployment. The API write routes are open in the `presentation` profile; use sample data only. The frontend can still use Keycloak for user sign-in, but the presentation API does not validate those user tokens. The existing `production` profile remains available with PostgreSQL, Flyway, Keycloak JWT validation, and role-based API access.
+The root `vercel.json` configures Vercel's **Services** and **Container Runtime** (both currently Beta and available on all plans) to deploy the Vite frontend and existing Spring Boot Docker backend together. The site and API share one Vercel project and domain: `/` serves the website, `/api/*` reaches Spring Boot, and `/actuator/*` reaches its health endpoint.
 
-## 1. Make the backend available to Render
+Vercel does not provide a durable relational database itself. For persistent readings, install a free PostgreSQL integration such as Neon from **Vercel Dashboard → Storage / Marketplace**. It is managed from the Vercel project, though the database is technically provided by Neon. Without a database integration, Vercel's temporary container filesystem is not durable and must not be used for sensor history.
 
-Render needs the repository root containing `render.yaml`, `backend/`, and `deployment/`. These files are included in this repository; select the repository root when creating the Render Blueprint. If you deploy from a separate repository, copy the same backend and deployment files there. Do not put database passwords or device keys in Git.
+This is a $0 demo setup only while all provider free-tier limits are respected. Vercel Hobby currently includes monthly function allowances; exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system.
 
-In Render, create a Blueprint from that repository and use the root `render.yaml`. It creates:
+### 1. Prepare the database
 
-- `industrialguard-api` — Dockerized Spring Boot API using the `presentation` profile.
-- `industrialguard-db` — managed PostgreSQL database; the backend derives its JDBC URL from Render's linked database environment.
+1. Create a free PostgreSQL database using the Vercel Marketplace integration (Neon is supported).
+2. Select the free plan and connect the resource to the Vercel project after creating that project.
+3. Keep the database connection values private. Do not commit them or place them in any `VITE_*` variable.
 
-Set these Blueprint values when prompted:
+### 2. Create the Vercel project
 
-- `CORS_ALLOWED_ORIGINS`: the exact Vercel origin, e.g. `https://<your-project>.vercel.app`. Add `http://localhost:5173` only if you also need local frontend testing. Do not include a path or trailing slash.
-- `SENSOR_INGEST_KEYS`: a site-scoped secret such as `plant-a=<long-random-secret>`. Keep it in Render secret settings and the device only.
+1. Import `anjali595/Autonomous-Safety-Monitoring-AI-for-Industry` from GitHub and select the `main` branch.
+2. Set **Root Directory** to `.` (the repository root), not `Frontend` or `backend`.
+3. Use the root `vercel.json` configuration. It defines a Vite frontend service and a Spring Boot container service. Do not override it with a single static-site build/output configuration.
+4. Before deploying, add these environment variables in **Project Settings → Environment Variables**:
 
-The demo data seeder creates example sites on an empty database. The SQLite file in the local workspace is not uploaded or copied; hosted data is stored in PostgreSQL and survives API redeploys. The existing data is not automatically migrated from SQLite. Keep Render's database plan/backups enabled and test a restore before relying on any records.
+| Variable | Value | Exposure |
+|---|---|---|
+| `VITE_API_BASE_URL` | `/api/v1` | Public frontend build setting |
+| `VITE_AUTH_MODE` | `demo` | Public frontend build setting |
+| `SPRING_PROFILES_ACTIVE` | `presentation` | Backend runtime |
+| `PORT` | `8080` | Backend runtime |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host>/<database>?sslmode=require` | Backend secret/config |
+| `SPRING_DATASOURCE_USERNAME` | Database username | Backend secret |
+| `SPRING_DATASOURCE_PASSWORD` | Database password | Backend secret |
+| `CORS_ALLOWED_ORIGINS` | `https://<your-project>.vercel.app` | Backend config |
+| `ML_ENABLED` | `false` | Backend config |
+| `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
 
-Wait for the API deployment to finish, then check `https://<render-api-host>/actuator/health` returns `{"status":"UP"}`.
+Use the host, database name, username, and password from the database provider's connection dialog. Set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, with no path or trailing slash. `VITE_API_BASE_URL` is intentionally a relative URL so the browser calls the API through the same Vercel domain.
 
-## 2. Deploy the frontend to Vercel
+The `presentation` profile seeds demo sites on an empty database. Its API is publicly writable and demo sign-in does not verify identities; use sample/demo data only. Do not enable this profile for real users or safety-critical monitoring.
 
-Import the complete project repository into Vercel. Either deployment layout is supported:
+4. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
 
-- **Recommended:** set Root Directory to `Frontend`; use `npm run build` and output directory `dist`.
-- **Repository root:** leave Root Directory as `.`; the root [`vercel.json`](../vercel.json) installs/builds the frontend in `Frontend/`, publishes `Frontend/dist`, and rewrites SPA routes to `index.html`.
+### 3. Verify
 
-Do not set the Root Directory to `backend/`. A deployment can show **Ready** while still returning `404 NOT_FOUND` if it publishes no frontend `index.html`.
+- Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
+- Open the root site, use the demo sign-in, and check that the dashboard lists seeded sites.
+- Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor.
+- For an ESP32, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`.
 
-For the presentation flow, configure these Vercel project environment variables for **Production**:
+Vercel's free compute quotas and the database's free storage/compute quotas are finite and may change. Check each provider's usage page before a presentation. If the Vercel backend pauses or sleeps, requests and live sensor uploads will be interrupted until it resumes.
 
-```text
-VITE_API_BASE_URL=https://<render-api-host>/api/v1
-VITE_AUTH_MODE=demo
-```
+## Render alternative (also free for a limited demo)
 
-Replace the example host with the actual public Render service URL; do not leave the placeholder or use `localhost`. A Vercel browser app cannot reach the Spring API running on a developer's computer. These `VITE_*` values are public build-time configuration, so add them as **Config**, then redeploy the frontend.
+Render can keep the frontend, backend, and database under one Render account, but the committed `render.yaml` currently specifies paid plans and would need to be changed before using it. Render's free web service spins down after 15 minutes without traffic, and its free PostgreSQL database expires after 30 days; local files on the free service are ephemeral. Choose this only for a short-lived demo where those limits are acceptable. See [Render free instance limitations](https://render.com/docs/free).
 
-This restores the prior sign-in/sign-up presentation and works without an identity provider. Demo sign-in is simulated; signup validates the presentation form but does not create or persist an account. The demo signup code (`FUTURE2026`) is public in the frontend and is not an access-control measure. The Render `presentation` API is also publicly writable, so use sample data only.
+## Production and hardware safety
 
-For real account sign-in and registration instead, set the following Vercel variables and do not set `VITE_AUTH_MODE=demo`:
+This repository is an academic presentation prototype, not a certified industrial safety system. The demo profile has no user authentication or authorization for API writes. Do not send sensitive, safety-critical, or operational data. Vercel's free serverless/container compute can scale down while idle, so it is not appropriate for guaranteed always-on telemetry or alarms.
 
-```text
-VITE_API_BASE_URL=https://<render-api-host>/api/v1
-VITE_AUTH_MODE=oidc
-VITE_KEYCLOAK_URL=https://<keycloak-host>
-VITE_KEYCLOAK_REALM=industrialguard
-VITE_KEYCLOAK_CLIENT_ID=industrialguard-web
-```
-
-The Keycloak URL, realm, and client must exist before sign-in or registration can work. Configure the Keycloak client as a **public browser client** using standard authorization code flow with PKCE (S256). Add the exact Vercel deployment URL as a valid redirect URI and web origin. Enable self-registration in the realm if users should be able to use the signup page. The signup link and action launch Keycloak's registration flow; Vercel itself does not provide user accounts.
-
-Deploy, then set `CORS_ALLOWED_ORIGINS` in Render to the exact Vercel origin assigned to the project and redeploy/restart the API. No backend, database, or device secret belongs in Vercel. `VITE_*` variables are public build-time values; only public service URLs, realm, and client ID belong there. The committed [`Frontend/.env.example`](../Frontend/.env.example) lists the frontend variables; replace the example hosts with the deployed service URLs.
-
-### Troubleshoot Vercel `404: NOT_FOUND`
-
-1. In Vercel **Project Settings → Git**, confirm the connected repository and production branch are the ones containing this project. The deployment's commit should match the latest commit on that branch, not an older `Initial commit`.
-2. In **Project Settings → Build and Development Settings**, confirm Root Directory is `Frontend` or `.`. The root `vercel.json` supports `.`, while `Frontend/vercel.json` supports `Frontend`.
-3. Check the build log for a successful Vite build and verify that the published output contains `index.html` from `Frontend/dist`.
-4. Redeploy the latest commit to Production and confirm the production domain is assigned to that deployment.
-
-## 3. Connect an ESP32
-
-The example at [`hardware/esp32/industrialguard_esp32.ino`](../hardware/esp32/industrialguard_esp32.ino) samples a DHT22 (temperature and humidity) and MQ-2 (raw ADC signal) and sends each to the API. It requires the device key for the target site.
-
-For the seeded `plant-a` site, configure the same secret in Render and in the firmware:
-
-```text
-SENSOR_INGEST_KEYS=plant-a=<long-random-secret>
-```
-
-The device sends `POST /api/v1/device/readings` with `X-Device-Key` and JSON fields `type`, `value`, `siteId`, and `zone`. Successful readings are stored as `LIVE`; a sensor is online while its newest reading is less than five minutes old.
-
-**MQ-2 accuracy:** raw ADC counts are not ppm. The new `mq2` channel displays the electrical reading and is excluded from risk scoring. Only send a `gas` reading in ppm after calibrating the exact sensor/module for a target gas. Do not connect a 5 V MQ-2 analog output directly to an ESP32 ADC pin; use a suitable voltage divider/level shifter and common ground.
-
-## Presentation checks
-
-1. Open the Vercel URL, sign in using the demo option, and select a site.
-2. Use Demo Lab to upload sample data or run a scenario. Demo-imported sensors remain offline.
-3. Power the configured ESP32. Verify temperature, humidity, and MQ-2 show as live on the selected site; unplugging it should make them offline after five minutes.
-4. Confirm the Render API health endpoint is `UP` and confirm database records remain after an API redeploy.
-
-The platform accepts other supported normalized types (`gas` in calibrated ppm and `smoke` as a percent) through the same endpoint. MQTT/Modbus/serial integrations still need an edge adapter that converts their protocol and units to this HTTPS contract.
+For production, separately configure the `production` profile with Keycloak, role-based authorization, durable PostgreSQL with backups, monitoring, restore procedures, and a continuously available backend. Validate sensors, units, thresholds, failure modes, and alerts before any operational use. The MQ-2 raw ADC value is not ppm; only send calibrated gas measurements as `gas`.

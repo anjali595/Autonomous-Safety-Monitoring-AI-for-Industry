@@ -11,7 +11,7 @@ IndustrialGuard AI is a presentation-ready industrial safety monitoring prototyp
 - **Demo Lab:** submit sensor values together, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
 - **Safety workflow:** review risk assessments and alerts, track incidents through resolution, and explore site-specific trends.
 - **ESP32 integration:** an Arduino example sends DHT22 temperature/humidity and MQ-2 raw ADC readings over HTTPS using a site-scoped device key.
-- **Local persistence and deployment:** SQLite is used for local development; the Render presentation profile uses PostgreSQL. Vercel hosts the frontend.
+- **Local persistence and deployment:** SQLite is used for local development; hosted presentation uses PostgreSQL. Vercel can host the frontend and Spring Boot API together using its beta Services and Container Runtime.
 
 ## Technology
 
@@ -115,9 +115,9 @@ The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT,
 
 The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
 
-- **Vercel:** deploy `Frontend/` as the frontend, or use the root `vercel.json` to deploy from the repository root.
-- **Render:** deploy the root `render.yaml` blueprint for the Spring API and managed PostgreSQL database.
-- Configure `VITE_API_BASE_URL`, `VITE_AUTH_MODE=demo`, the exact `CORS_ALLOWED_ORIGINS`, and a private site-scoped device key where needed.
+- **Vercel (recommended single-project demo):** deploy from the repository root with the root `vercel.json`. It routes the frontend and Spring Boot container through one Vercel project; connect a free PostgreSQL database through the Vercel Marketplace.
+- **Render (alternative):** the root `render.yaml` is a separate Render deployment and currently requests paid plans. Render free services have cold starts, and its free PostgreSQL database expires after 30 days.
+- Configure the Vercel API/database environment variables, `VITE_AUTH_MODE=demo`, and a private site-scoped device key where needed.
 
 The Render `presentation` profile and frontend demo authentication are for showcases only: API writes are public, demo sign-in/sign-up do not create real accounts, and the signup code is not a security control. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
 
