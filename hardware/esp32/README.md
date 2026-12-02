@@ -28,7 +28,7 @@ Example payload:
 4. Put the trusted CA certificate for the API host into `IG_API_ROOT_CA` in `secrets.h`. TLS verification is enabled; the sketch refuses to send if this is blank.
 5. Select the ESP32 board/port, flash, and open Serial Monitor at 115200 baud. HTTP status `201` means a reading was accepted.
 
-The API assigns its own receive timestamp, so the ESP32 does not need a real-time clock. If Wi-Fi/API is unavailable, the sketch logs the failed send and tries again on the next sample; it does not queue old readings.
+The API assigns its own receive timestamp, so the ESP32 does not need a real-time clock. If Wi-Fi/API is unavailable, the sketch logs the failed send and tries again on the next sample; it does not queue old readings. In the Vercel-only demo configuration, in-memory readings are temporary and may be lost when the service restarts or scales down.
 
 ## Reading meaning
 

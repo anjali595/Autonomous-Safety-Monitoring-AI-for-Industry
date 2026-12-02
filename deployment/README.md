@@ -4,17 +4,11 @@
 
 The root `vercel.json` configures Vercel's **Services** and **Container Runtime** (both currently Beta and available on all plans) to deploy the Vite frontend and existing Spring Boot Docker backend together. The site and API share one Vercel project and domain: `/` serves the website, `/api/*` reaches Spring Boot, and `/actuator/*` reaches its health endpoint.
 
-Vercel does not provide a durable relational database itself. For persistent readings, install a free PostgreSQL integration such as Neon from **Vercel Dashboard → Storage / Marketplace**. It is managed from the Vercel project, though the database is technically provided by Neon. Without a database integration, Vercel's temporary container filesystem is not durable and must not be used for sensor history.
+This no-database mode uses an H2 in-memory database inside each Vercel backend container. You do not need Neon or another database provider. Data is lost when Vercel stops or replaces a container, and separate container instances do not share data. This mode is suitable only for a temporary presentation; it is not dependable storage for sensor history. Persistent readings require an external database provider.
 
-This is a $0 demo setup only while all provider free-tier limits are respected. Vercel Hobby currently includes monthly function allowances; exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system.
+This is a $0 demo setup only while Vercel Hobby's free compute limits are respected. Exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system.
 
-### 1. Prepare the database
-
-1. Create a free PostgreSQL database using the Vercel Marketplace integration (Neon is supported).
-2. Select the free plan and connect the resource to the Vercel project after creating that project.
-3. Keep the database connection values private. Do not commit them or place them in any `VITE_*` variable.
-
-### 2. Create the Vercel project
+### 1. Create the Vercel project
 
 1. Import `anjali595/Autonomous-Safety-Monitoring-AI-for-Industry` from GitHub and select the `main` branch.
 2. Set **Root Directory** to `.` (the repository root), not `Frontend` or `backend`.
@@ -25,29 +19,25 @@ This is a $0 demo setup only while all provider free-tier limits are respected. 
 |---|---|---|
 | `VITE_API_BASE_URL` | `/api/v1` | Public frontend build setting |
 | `VITE_AUTH_MODE` | `demo` | Public frontend build setting |
-| `SPRING_PROFILES_ACTIVE` | `presentation` | Backend runtime |
+| `SPRING_PROFILES_ACTIVE` | `vercel-demo` | Backend runtime |
 | `PORT` | `8080` | Backend runtime |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host>/<database>?sslmode=require` | Backend secret/config |
-| `SPRING_DATASOURCE_USERNAME` | Database username | Backend secret |
-| `SPRING_DATASOURCE_PASSWORD` | Database password | Backend secret |
 | `CORS_ALLOWED_ORIGINS` | `https://<your-project>.vercel.app` | Backend config |
-| `ML_ENABLED` | `false` | Backend config |
 | `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
 
-Use the host, database name, username, and password from the database provider's connection dialog. Set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, with no path or trailing slash. `VITE_API_BASE_URL` is intentionally a relative URL so the browser calls the API through the same Vercel domain.
+Set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, with no path or trailing slash. `VITE_API_BASE_URL` is intentionally a relative URL so the browser calls the API through the same Vercel domain. Do not add database variables for this no-database configuration.
 
-The `presentation` profile seeds demo sites on an empty database. Its API is publicly writable and demo sign-in does not verify identities; use sample/demo data only. Do not enable this profile for real users or safety-critical monitoring.
+The `vercel-demo` profile creates an in-memory database and seeds demo sites when a container starts. Its API is publicly writable and demo sign-in does not verify identities; use sample/demo data only. Container restarts, scale-down, and separate instances may reset or isolate uploaded data. Do not use this profile for real users or safety-critical monitoring.
 
-4. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
+5. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
 
-### 3. Verify
+### 2. Verify
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
 - Open the root site, use the demo sign-in, and check that the dashboard lists seeded sites.
-- Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor.
-- For an ESP32, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`.
+- Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor, and it may disappear after a container restart.
+- For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded readings are temporary and can reset.
 
-Vercel's free compute quotas and the database's free storage/compute quotas are finite and may change. Check each provider's usage page before a presentation. If the Vercel backend pauses or sleeps, requests and live sensor uploads will be interrupted until it resumes.
+Vercel's free compute quotas are finite and may change. Check the Vercel usage page before a presentation. If the backend scales down or the project reaches its free compute limit, requests and sensor uploads will be interrupted.
 
 ## Render alternative (also free for a limited demo)
 

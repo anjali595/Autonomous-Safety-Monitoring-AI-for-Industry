@@ -11,7 +11,7 @@ IndustrialGuard AI is a presentation-ready industrial safety monitoring prototyp
 - **Demo Lab:** submit sensor values together, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
 - **Safety workflow:** review risk assessments and alerts, track incidents through resolution, and explore site-specific trends.
 - **ESP32 integration:** an Arduino example sends DHT22 temperature/humidity and MQ-2 raw ADC readings over HTTPS using a site-scoped device key.
-- **Local persistence and deployment:** SQLite is used for local development; hosted presentation uses PostgreSQL. Vercel can host the frontend and Spring Boot API together using its beta Services and Container Runtime.
+- **Local persistence and deployment:** SQLite is used for local development; the Vercel-only demo profile uses an in-memory database that resets with its container. Render's optional PostgreSQL deployment is separate.
 
 ## Technology
 
@@ -20,7 +20,8 @@ IndustrialGuard AI is a presentation-ready industrial safety monitoring prototyp
 | Frontend | React, Vite, Tailwind CSS, Recharts |
 | API | Java 17+, Spring Boot, REST |
 | Local database | SQLite |
-| Presentation deployment database | PostgreSQL with Flyway |
+| Vercel-only demo database | In-memory H2 (temporary per container) |
+| Optional Render deployment database | PostgreSQL with Flyway |
 | ML / computer vision | Python, scikit-learn/joblib, Ultralytics YOLO, OpenCV |
 | Hardware example | ESP32 Arduino, DHT22, MQ-2 |
 
@@ -115,9 +116,9 @@ The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT,
 
 The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
 
-- **Vercel (recommended single-project demo):** deploy from the repository root with the root `vercel.json`. It routes the frontend and Spring Boot container through one Vercel project; connect a free PostgreSQL database through the Vercel Marketplace.
+- **Vercel (single-project temporary demo):** deploy from the repository root with the root `vercel.json`. It routes the frontend and Spring Boot container through one Vercel project and uses in-memory H2. Data can reset when the service scales down or restarts.
 - **Render (alternative):** the root `render.yaml` is a separate Render deployment and currently requests paid plans. Render free services have cold starts, and its free PostgreSQL database expires after 30 days.
-- Configure the Vercel API/database environment variables, `VITE_AUTH_MODE=demo`, and a private site-scoped device key where needed.
+- Configure the Vercel environment variables, `VITE_AUTH_MODE=demo`, and a private site-scoped device key where needed. A durable database requires an external database provider.
 
 The Render `presentation` profile and frontend demo authentication are for showcases only: API writes are public, demo sign-in/sign-up do not create real accounts, and the signup code is not a security control. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
 
