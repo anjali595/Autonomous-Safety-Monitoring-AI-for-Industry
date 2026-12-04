@@ -5,6 +5,12 @@ if [ -n "${POSTGRES_URL:-}" ]; then
   connection="${POSTGRES_URL#*://}"
   authority="${connection%%/*}"
   host_port="${authority##*@}"
+  if [ "$authority" != "$host_port" ]; then
+    url_userinfo="${authority%@*}"
+    url_user="${url_userinfo%%:*}"
+  else
+    url_user=""
+  fi
   database_path="${connection#*/}"
   database_name="${database_path%%\?*}"
   if [ "$host_port" != "${host_port#*:}" ]; then
@@ -18,7 +24,7 @@ if [ -n "${POSTGRES_URL:-}" ]; then
   DATABASE_HOST="$parsed_host"
   DATABASE_PORT="$parsed_port"
   DATABASE_NAME="${POSTGRES_DATABASE:-$database_name}"
-  DATABASE_USER="${POSTGRES_USER:?POSTGRES_USER is required when POSTGRES_URL is set}"
+  DATABASE_USER="${url_user:-${POSTGRES_USER:?POSTGRES_USER is required when POSTGRES_URL has no username}}"
   DATABASE_PASSWORD="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required when POSTGRES_URL is set}"
 fi
 
