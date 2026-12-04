@@ -56,7 +56,9 @@ async function accountRequest(path, { method = 'POST', body, accessToken } = {})
     : await response.text();
 
   if (!response.ok) {
-    const message = payload?.message || payload?.detail || `Account request failed (${response.status})`;
+    const message = payload?.message || payload?.detail
+      || (typeof payload === 'string' ? payload : '')
+      || `Account request failed (${response.status})`;
     const error = new Error(message);
     error.status = response.status;
     throw error;
