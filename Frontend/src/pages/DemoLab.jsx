@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   Activity, AlertTriangle, CheckCircle2, Database, Download, FileJson,
@@ -11,7 +11,7 @@ import { getSensorDefinitions } from '../services/sensorService';
 import { getRiskAssessment } from '../services/riskService';
 import {
   createDemoVisionEvent, createDemoVisionEvents, getMlStatus, importDemoSensorFile,
-  importModelFeatureFile, ingestDemoSensorReadings, predictVisionMedia,
+  importModelFeatureFile, ingestDemoSensorReadings, predictVisionMedia, recordBrowserSensorPredictions,
 } from '../services/demoService';
 import { getBrowserInferenceStatus, predictSensorFeatureFile, predictVisionFile } from '../services/browserInference';
 
@@ -122,6 +122,7 @@ export default function DemoLab() {
   const [busy, setBusy] = useState('');
   const [notices, setNotices] = useState({});
   const [errors, setErrors] = useState({});
+  const riskRequestVersion = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -201,12 +202,46 @@ export default function DemoLab() {
   });
 
   const refreshRisk = async () => {
+    const requestId = ++riskRequestVersion.current;
     try {
-      setRisk(await getRiskAssessment(selectedSite));
+      const currentRisk = await getRiskAssessment(selectedSite);
+      if (requestId === riskRequestVersion.current) {
+        setRisk(currentRisk);
+        setErrors((current) => ({ ...current, dashboard: '' }));
+      }
     } catch (error) {
-      setErrors((current) => ({ ...current, dashboard: error.message }));
+      if (requestId === riskRequestVersion.current) {
+        setErrors((current) => ({ ...current, dashboard: error.message }));
+      }
     }
   };
+
+  useEffect(() => {
+    let active = true;
+    const updateRisk = async () => {
+      const requestId = ++riskRequestVersion.current;
+      try {
+        const currentRisk = await getRiskAssessment(selectedSite);
+        if (active && requestId === riskRequestVersion.current) {
+          setRisk(currentRisk);
+          setErrors((current) => ({ ...current, dashboard: '' }));
+        }
+      } catch (error) {
+        if (active && requestId === riskRequestVersion.current) {
+          setErrors((current) => ({ ...current, dashboard: error.message }));
+        }
+      }
+    };
+    const interval = setInterval(updateRisk, 5000);
+    const onFocus = () => updateRisk();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      riskRequestVersion.current += 1;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [selectedSite]);
 
   const runScenario = async (scenario) => {
     const result = await runAction(
@@ -264,15 +299,19 @@ export default function DemoLab() {
     }
     const result = await runAction(
       'modelFile',
-      () => mlStatus?.enabled
-        ? importModelFeatureFile(modelFile, selectedSite)
-        : predictSensorFeatureFile(modelFile),
-      (response) => `${response.predictions.length} rows predicted using the trained sensor model.`,
+      async () => {
+        if (mlStatus?.enabled) return importModelFeatureFile(modelFile, selectedSite);
+        const inference = await predictSensorFeatureFile(modelFile);
+        const predictions = await recordBrowserSensorPredictions(selectedSite, inference.predictions);
+        return { ...inference, predictions };
+      },
+      (response) => `${response.predictions.length} predictions were saved for this site and are available in Dashboard and Analytics.`,
     );
     if (result) {
       setModelResult(result);
       setModelFile(null);
       event.target.reset();
+      await refreshRisk();
     }
   };
 
@@ -388,6 +427,7 @@ export default function DemoLab() {
           </div>
         </div>
         {loadError && <p role="status" className="mt-4 text-sm text-warning">Model status is temporarily unavailable: {loadError}</p>}
+        {errors.dashboard && <p role="alert" className="mt-4 text-sm text-critical">Risk assessment could not refresh: {errors.dashboard}</p>}
       </header>
 
       <div className="grid gap-6 xl:grid-cols-2">

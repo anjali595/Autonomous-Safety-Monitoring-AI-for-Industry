@@ -8,10 +8,10 @@ IndustrialGuard AI is an industrial safety monitoring prototype. It brings site-
 
 - **Site-scoped dashboard:** create/select sites and view only that site's readings, risk, alerts, incidents, and analytics.
 - **Sensors:** accept temperature, humidity, calibrated gas, smoke, and raw MQ-2 ADC readings. Real devices show online only after recent `LIVE` readings; imported or manual `DEMO` data never marks hardware online.
-- **Data Lab:** submit test sensor values, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
+- **Data Lab:** submit test sensor values, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads using browser-compatible models.
 - **Safety workflow:** review risk assessments and alerts, track incidents through resolution, and explore site-specific trends.
 - **ESP32 integration:** an Arduino example sends DHT22 temperature/humidity and MQ-2 raw ADC readings over HTTPS using a site-scoped device key.
-- **Local persistence and deployment:** SQLite is used for local development; the Vercel-only demo profile uses an in-memory database that resets with its container. Render's optional PostgreSQL deployment is separate.
+- **Local persistence and deployment:** SQLite is used for local development; Vercel uses persistent Supabase PostgreSQL provisioned through the Vercel Marketplace. Render's optional PostgreSQL deployment is separate.
 
 ## Technology
 
@@ -20,7 +20,7 @@ IndustrialGuard AI is an industrial safety monitoring prototype. It brings site-
 | Frontend | React, Vite, Tailwind CSS, Recharts |
 | API | Java 17+, Spring Boot, REST |
 | Local database | SQLite |
-| Vercel-only demo database | In-memory H2 (temporary per container) |
+| Vercel database | Supabase PostgreSQL via the Vercel Marketplace |
 | Optional Render deployment database | PostgreSQL with Flyway |
 | ML / computer vision | Python, scikit-learn/joblib, Ultralytics YOLO, OpenCV |
 | Hardware example | ESP32 Arduino, DHT22, MQ-2 |
@@ -50,7 +50,7 @@ Set-Location backend
 .\run-local.ps1
 ```
 
-The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. Password-based sign-up and sign-in are enabled in local profiles. If `AUTH_JWT_SECRET` is not set locally, the backend generates a temporary signing key on startup; existing accounts remain in SQLite, but users must sign in again after a backend restart. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode. The Vercel container does not include Python, the model artifacts, or their dependencies, so real sensor/vision inference is available only in a locally prepared backend unless those runtime assets are separately supplied.
+The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. Password-based sign-up and sign-in are enabled in local profiles. If `AUTH_JWT_SECRET` is not set locally, the backend generates a temporary signing key on startup; existing accounts remain in SQLite, but users must sign in again after a backend restart. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode. The Vercel container does not include Python, PyTorch, or the original model artifacts; browser-compatible model files are served as static frontend assets and inference runs in each visitor's browser.
 
 The local SQLite database is created under `backend\`. Do not replace it with a real device feed unless the hardware is connected and configured.
 
@@ -94,7 +94,7 @@ type,value,zone,recordedAt
 temperature,27.0,Assembly Line,2026-12-01T04:30:00Z
 ```
 
-`type` and `value` are required; `siteId`, `zone`, and ISO-8601 `recordedAt` are optional. If `siteId` is omitted, the selected site is used. CSV/JSON imports are validated as a batch before storage. Imported data flows into that site's dashboard, history, alerts, and analytics. In the Vercel-only configuration, stored data is temporary and can reset when the service restarts or scales down.
+`type` and `value` are required; `siteId`, `zone`, and ISO-8601 `recordedAt` are optional. If `siteId` is omitted, the selected site is used. CSV/JSON imports are validated as a batch before storage. Imported data flows into that site's dashboard, history, alerts, and analytics. Vercel readings and model predictions are stored in the shared Supabase database and remain available after backend restarts.
 
 The model CSV must include these columns:
 
@@ -117,11 +117,11 @@ The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT,
 
 The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
 
-- **Vercel (single-project temporary demo):** deploy from the repository root with the root `vercel.json`. It routes the frontend and Spring Boot container through one Vercel project and uses in-memory H2. Data can reset when the service scales down or restarts.
+- **Vercel (single project):** deploy from the repository root with the root `vercel.json` and connect Supabase through the Vercel Marketplace as described in [`deployment/README.md`](./deployment/README.md). It routes the frontend and Spring Boot container through one Vercel project.
 - **Render (alternative):** the root `render.yaml` is a separate Render deployment and currently requests paid plans. Render free services have cold starts, and its free PostgreSQL database expires after 30 days.
-- Configure `VITE_AUTH_MODE=password`, a private `AUTH_JWT_SECRET`, and a private site-scoped device key where needed. The Vercel-only account and application data are held in in-memory H2 and can be lost when an instance restarts or requests reach another instance. A durable database and shared account store require an external database provider.
+- Configure `VITE_AUTH_MODE=password`, a private `AUTH_JWT_SECRET`, and a private site-scoped device key where needed. The Marketplace-provisioned database keeps password accounts and application data consistent across Vercel instances.
 
-The Vercel-only password flow creates real accounts with BCrypt-hashed passwords and signed access tokens, but the account store is ephemeral and not shared across instances. Do not use it for production identities or safety-critical operations. The Render `presentation` profile remains a public showcase mode. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
+The Vercel password flow creates accounts with BCrypt-hashed passwords and signed access tokens. Do not use this academic prototype for production identities or safety-critical operations. The Render `presentation` profile remains a public showcase mode. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
 
 ## Main API routes
 

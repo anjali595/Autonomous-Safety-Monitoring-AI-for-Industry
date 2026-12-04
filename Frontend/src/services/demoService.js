@@ -21,6 +21,20 @@ export async function importModelFeatureFile(file, siteId) {
   return apiRequest('/ml/sensor-predictions/import', { method: 'POST', body });
 }
 
+export async function recordBrowserSensorPredictions(siteId, predictions) {
+  const stored = await apiRequest('/ml/sensor-predictions/browser', {
+    method: 'POST',
+    body: {
+      siteId,
+      predictions: predictions.map(({ prediction, ...item }) => ({
+        ...item,
+        prediction: String(prediction),
+      })),
+    },
+  });
+  return stored.map((prediction, index) => ({ ...prediction, row: index + 1 }));
+}
+
 export async function getModelPredictionHistory(siteId) {
   return apiRequest(`/ml/sensor-predictions/history?siteId=${encodeURIComponent(siteId)}`);
 }

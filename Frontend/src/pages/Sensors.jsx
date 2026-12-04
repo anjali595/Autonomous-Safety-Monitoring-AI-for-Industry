@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Wifi, WifiOff, Thermometer, Droplets, Wind, CloudFog, CheckCircle2, AlertTriangle, XOctagon } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -36,36 +36,55 @@ export default function Sensors() {
   const [definitions, setDefinitions] = useState([]);
   const [error, setError] = useState('');
   const [selectedSensor, setSelectedSensor] = useState('temperature');
+  const requestVersion = useRef(0);
 
-  async function loadSensors() {
-    setLoading(true);
+  const loadSensors = useCallback(async (showLoading = false) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const sensorDefinitions = await getSensorDefinitions(selectedSite);
       const data = await getSensorReadings(selectedSite);
+      if (requestId !== requestVersion.current) return;
       setDefinitions(sensorDefinitions);
       setSensors(data);
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current && showLoading) setLoading(false);
     }
-  }
+  }, [selectedSite]);
 
-  useEffect(() => { loadSensors(); }, [selectedSite]);
+  useEffect(() => {
+    loadSensors(true);
+    return () => {
+      requestVersion.current += 1;
+    };
+  }, [loadSensors]);
 
   useEffect(() => {
     if (loading) return;
-    const interval = setInterval(async () => {
+    let active = true;
+    const refresh = async () => {
+      const requestId = ++requestVersion.current;
       try {
         const newSensors = await refreshSensorReadings(selectedSite);
+        if (!active || requestId !== requestVersion.current) return;
         setSensors({ ...newSensors });
         setError('');
       } catch (requestError) {
-        setError(requestError.message);
+        if (active && requestId === requestVersion.current) setError(requestError.message);
       }
-    }, 8000);
-    return () => clearInterval(interval);
+    };
+    const interval = setInterval(refresh, 8000);
+    const onFocus = () => refresh();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
   }, [loading, selectedSite]);
 
   if (loading) return <LoadingState message="Loading sensor data…" />;

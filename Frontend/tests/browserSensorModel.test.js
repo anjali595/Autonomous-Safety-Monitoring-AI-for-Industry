@@ -28,6 +28,7 @@ test('browser forest reproduces the trained sklearn prediction and probabilities
   assert.equal(result.targetName, 'Fire Alarm');
   assert.ok(Math.abs(result.probabilities['0'] - 0.395) < 1e-12);
   assert.ok(Math.abs(result.probabilities['1'] - 0.605) < 1e-12);
+  assert.deepEqual(result.features, exampleFeatures);
 });
 
 test('parses model CSV rows with headers in a different order', async () => {

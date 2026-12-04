@@ -3,6 +3,7 @@ package com.industrialguard.controller;
 import com.industrialguard.dto.MlPredictionRequest;
 import com.industrialguard.dto.MlPredictionResponse;
 import com.industrialguard.dto.MlBatchPredictionResponse;
+import com.industrialguard.dto.BrowserSensorPredictionBatchRequest;
 import com.industrialguard.service.DemoDataImportService;
 import com.industrialguard.service.MlPredictionService;
 import com.industrialguard.service.VisionInferenceService;
@@ -56,6 +57,14 @@ public class MlController {
                     prediction.targetName(), prediction.probabilities()));
         }
         return new MlBatchPredictionResponse(rows);
+    }
+
+    @PostMapping("/sensor-predictions/browser")
+    public List<SensorModelPredictionResponse> recordBrowserSensorPredictions(
+            @Valid @RequestBody BrowserSensorPredictionBatchRequest request) {
+        List<SensorModelPredictionResponse> stored = ml.recordBrowserPredictions(request);
+        risk.recalculate(request.siteId().trim());
+        return stored;
     }
 
     @GetMapping("/sensor-predictions/history")

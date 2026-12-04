@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { FileText, Search, Eye, AlertTriangle, CheckCircle2, Clock, UserCheck } from 'lucide-react';
 import StatusBadge from '../components/common/StatusBadge';
@@ -15,22 +15,35 @@ export default function Incidents() {
   const [stats, setStats] = useState({ open: 0, assigned: 0, critical: 0, resolvedToday: 0 });
   const [filter, setFilter] = useState({ status: 'all', severity: 'all', search: '' });
   const [error, setError] = useState('');
+  const requestVersion = useRef(0);
 
-  async function loadIncidents() {
-    setLoading(true);
+  const loadIncidents = useCallback(async (showLoading = false) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const data = await getIncidents({ siteId: selectedSite });
+      if (requestId !== requestVersion.current) return;
       setIncidents(data);
       setStats(getIncidentStats(data));
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
-  }
+  }, [selectedSite]);
 
-  useEffect(() => { loadIncidents(); }, [selectedSite]);
+  useEffect(() => {
+    loadIncidents(true);
+    const interval = setInterval(() => loadIncidents(), 5000);
+    const onFocus = () => loadIncidents();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
+  }, [loadIncidents]);
 
   const filtered = incidents.filter(inc => {
     if (filter.status !== 'all' && inc.status !== filter.status) return false;

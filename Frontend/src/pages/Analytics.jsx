@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { BarChart3, Target, Zap, MapPin, Clock, AlertTriangle } from 'lucide-react';
 import KPICard from '../components/cards/KPICard';
 import RiskTrendChart from '../components/charts/RiskTrendChart';
@@ -18,21 +18,34 @@ export default function Analytics() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const requestVersion = useRef(0);
 
-  async function loadAnalytics() {
-    setLoading(true);
+  const loadAnalytics = useCallback(async (showLoading = false) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const d = await getAnalyticsData(selectedSite);
+      if (requestId !== requestVersion.current) return;
       setData(d);
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
-  }
+  }, [selectedSite]);
 
-  useEffect(() => { loadAnalytics(); }, [selectedSite]);
+  useEffect(() => {
+    loadAnalytics(true);
+    const interval = setInterval(() => loadAnalytics(), 10000);
+    const onFocus = () => loadAnalytics();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
+  }, [loadAnalytics]);
 
   if (loading) return <LoadingState message="Loading analytics…" />;
   if (error) return <ErrorState message={error} onRetry={loadAnalytics} />;

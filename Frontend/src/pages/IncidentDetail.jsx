@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   ArrowLeft, Clock, MapPin, User, AlertTriangle, Plus, ArrowUpRight,
@@ -43,26 +43,39 @@ export default function IncidentDetail() {
   const [assignModal, setAssignModal] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [selectedAssignee, setSelectedAssignee] = useState('');
+  const requestVersion = useRef(0);
 
-  async function load() {
-    setLoading(true);
+  const load = useCallback(async (showLoading = false) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError(false);
     setRequestError('');
     try {
       const data = await getIncidentById(id, selectedSite);
+      if (requestId !== requestVersion.current) return;
       if (!data) {
         setError(true);
         return;
       }
       setIncident(data);
     } catch (loadError) {
-      setRequestError(loadError.message);
+      if (requestId === requestVersion.current) setRequestError(loadError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
-  }
+  }, [id, selectedSite]);
 
-  useEffect(() => { load(); }, [id, selectedSite]);
+  useEffect(() => {
+    load(true);
+    const interval = setInterval(() => load(), 5000);
+    const onFocus = () => load();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
+  }, [load]);
 
   async function handleResolve() {
     await updateIncident(() => updateIncidentStatus(id, 'resolved'));

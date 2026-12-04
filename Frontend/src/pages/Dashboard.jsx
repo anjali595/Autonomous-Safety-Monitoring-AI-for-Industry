@@ -49,7 +49,7 @@ export default function Dashboard() {
     } catch (requestError) {
       if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      if (requestId === requestVersion.current && showLoading) setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
   }, [selectedSite]);
 

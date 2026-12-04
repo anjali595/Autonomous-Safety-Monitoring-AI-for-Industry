@@ -4,7 +4,7 @@
 
 The root `vercel.json` configures Vercel's **Services** and **Container Runtime** (both currently Beta and available on all plans) to deploy the Vite frontend and existing Spring Boot Docker backend together. The site and API share one Vercel project and domain: `/` serves the website, `/api/*` reaches Spring Boot, and `/actuator/*` reaches its health endpoint.
 
-This no-database mode uses an H2 in-memory database inside each Vercel backend container. You do not need Neon or another database provider. Data is lost when Vercel stops or replaces a container, and separate container instances do not share data. This mode is suitable only for a temporary presentation; it is not dependable storage for sensor history. Persistent readings require an external database provider.
+The backend uses a Supabase PostgreSQL database connected through the Vercel Marketplace integration. This is required because Vercel containers can stop or scale independently; an in-memory database would lose accounts and readings or give different instances inconsistent data. Supabase and Vercel free tiers have usage limits that can change, so check both providers' current quotas.
 
 This can stay within Vercel Hobby's free compute limits for light presentation use; quotas can change and exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system. Model files are served as static frontend assets; inference runs on each visitor's device, not on Vercel's CPU.
 
@@ -13,7 +13,8 @@ This can stay within Vercel Hobby's free compute limits for light presentation u
 1. Import `anjali595/Autonomous-Safety-Monitoring-AI-for-Industry` from GitHub and select the `main` branch.
 2. Set **Root Directory** to `.` (the repository root), not `Frontend` or `backend`.
 3. Use the root `vercel.json` configuration. It defines a Vite frontend service and a Spring Boot container service. Do not override it with a single static-site build/output configuration.
-4. Before deploying, add these environment variables in **Project Settings → Environment Variables**:
+4. Before deploying, install the **Supabase integration** from the Vercel Marketplace and connect it to this Vercel project. Keep the generated `POSTGRES_URL`, `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DATABASE` variables enabled for the deployment environments you use. `POSTGRES_URL` must be the Supabase transaction-pooler URL (typically port `6543`), not `POSTGRES_URL_NON_POOLING`; the backend reads its host and port from that URL and uses the separately provided credentials. It also disables server-side prepared statements for transaction-pooler compatibility.
+5. Add these application environment variables in **Project Settings → Environment Variables**:
 
 | Variable | Value | Exposure |
 |---|---|---|
@@ -23,23 +24,24 @@ This can stay within Vercel Hobby's free compute limits for light presentation u
 | `AUTH_JWT_SECRET` | At least 32 random bytes (for example, a 64-character random value) | Backend secret; never expose to the frontend |
 | `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
 
-The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. The `vercel-demo` profile allows the current `https://industrialguardai-mini.vercel.app` origin by default. If you use another Vercel domain or a custom domain, add `CORS_ALLOWED_ORIGINS` with the exact origin, including `https://` and no trailing slash. Do not add database variables for this no-database configuration. Generate a unique signing key, keep it stable across redeployments and backend instances, and store it only as a Vercel backend environment variable.
+The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. The `vercel-demo` profile allows the current `https://industrialguardai-mini.vercel.app` origin by default. If you use another Vercel domain or a custom domain, add `CORS_ALLOWED_ORIGINS` with the exact origin, including `https://` and no trailing slash. Generate a unique signing key, keep it stable across redeployments and backend instances, and store it only as a Vercel backend environment variable. Do not paste database credentials into frontend (`VITE_`) variables.
 
-The `vercel-demo` profile creates an in-memory database and seeds sites when a container starts. Sign-up stores a BCrypt password hash and login returns a signed access token; protected API routes require that token. Accounts and application data can be lost on container restarts/scale-down and are not shared across separate instances.
+The backend fails at startup if the `vercel-demo` profile has no PostgreSQL connection, rather than silently reverting to disposable in-memory storage. On first connection, Flyway creates the tables and seeds the two initial sites. Password accounts, sensor readings, alerts, incidents, risks, and model predictions are stored in the shared database, so signing out and back in or reaching another Vercel instance does not discard them. Existing accounts or readings from an earlier in-memory deployment cannot be recovered; create accounts again after connecting Supabase.
 
 The trained sensor classifier and YOLO PPE model are exported as browser-compatible static files in `Frontend/public/models/`. The Data & Testing Lab detects these files and runs model inference in the visitor's browser using WebAssembly; sensor CSV/JSON inputs and camera images/videos are processed locally and are not uploaded for inference. Actual YOLO detections are sent to the backend as vision events so the existing alerts and risk workflow can use them. This avoids installing Python, PyTorch, or YOLO in the Vercel container and avoids using Vercel CPU for model inference. Visitors still need a modern browser with WebAssembly; initial PPE use downloads the ONNX model and browser runtime.
 
-When retraining/replacing a model, update the source weights under `ML Model/` and regenerate the browser assets with `python tools/export_browser_models.py` in the local model environment, then deploy the updated `Frontend/public/models/` files. Use this Vercel setup only for temporary presentation accounts and non-sensitive data, not production identity or safety-critical monitoring.
+When retraining/replacing a model, update the source weights under `ML Model/` and regenerate the browser assets with `python tools/export_browser_models.py` in the local model environment, then deploy the updated `Frontend/public/models/` files. Do not use this academic prototype for production identity or safety-critical monitoring.
 
-5. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
+6. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
 
 ### 2. Verify
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
-- Open the root site, create an account, sign in, and check that the dashboard lists seeded sites.
+- Open the root site, create an account, sign out, sign in again, and check that the dashboard lists both seeded sites.
 - Open **Data & Testing Lab**. Both trained model status cards should report ready. Try a model-feature CSV; for PPE, use a supported image or video. Confirm detections and generated vision events appear. The first PPE run downloads the model for browser inference.
-- Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor, and it may disappear after a container restart.
-- For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded readings are temporary and can reset.
+- Upload the sample sensor CSV or submit a reading, then check Dashboard, Sensors, Alerts, Incidents, and Analytics. The pages refresh from the shared database while open; browser model predictions are also stored in the selected site's history.
+- Refresh the page or wait for a backend cold start and confirm the account and stored records remain available.
+- For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded sample readings are labelled `DEMO`.
 
 Vercel's free compute quotas are finite and may change. Check the Vercel usage page before a presentation. If the backend scales down or the project reaches its free compute limit, requests and sensor uploads will be interrupted.
 
@@ -49,6 +51,6 @@ Render can keep the frontend, backend, and database under one Render account, bu
 
 ## Production and hardware safety
 
-This repository is an academic presentation prototype, not a certified industrial safety system. The `vercel-demo` profile authenticates app users, but its account/data store is temporary and its free compute can scale down while idle. Do not send sensitive, safety-critical, or operational data. It is not appropriate for guaranteed always-on telemetry or alarms.
+This repository is an academic presentation prototype, not a certified industrial safety system. The `vercel-demo` profile uses durable PostgreSQL for account/data storage, but its free compute can scale down while idle and Supabase retention/backup depends on the selected plan. Do not send sensitive, safety-critical, or operational data. It is not appropriate for guaranteed always-on telemetry or alarms.
 
 For production, separately configure the `production` profile with Keycloak, role-based authorization, durable PostgreSQL with backups, monitoring, restore procedures, and a continuously available backend. Validate sensors, units, thresholds, failure modes, and alerts before any operational use. The MQ-2 raw ADC value is not ppm; only send calibrated gas measurements as `gas`.

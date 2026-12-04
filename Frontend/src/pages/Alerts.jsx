@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, Filter, Eye, ChevronDown, Clock, MapPin, Radio, Brain, ArrowRight, FileText } from 'lucide-react';
 import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
@@ -19,21 +19,37 @@ export default function Alerts() {
   const [filters, setFilters] = useState({ severity: 'all', status: 'all', source: 'all', search: '' });
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [error, setError] = useState('');
+  const requestVersion = useRef(0);
 
-  async function loadAlerts() {
-    setLoading(true);
+  const loadAlerts = useCallback(async (showLoading = false) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const data = await getAlerts({ ...filters, siteId: selectedSite });
+      if (requestId !== requestVersion.current) return;
       setAlerts(data);
+      setSelectedAlert((current) => current
+        ? data.find((alert) => alert.id === current.id) || current
+        : current);
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current) setLoading(false);
     }
-  }
+  }, [filters.severity, filters.status, filters.source, selectedSite]);
 
-  useEffect(() => { loadAlerts(); }, [filters.severity, filters.status, filters.source, selectedSite]);
+  useEffect(() => {
+    loadAlerts(true);
+    const interval = setInterval(() => loadAlerts(), 5000);
+    const onFocus = () => loadAlerts();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
+  }, [loadAlerts]);
 
   const filtered = alerts.filter(a => {
     if (filters.search && !a.title.toLowerCase().includes(filters.search.toLowerCase()) && !a.source.toLowerCase().includes(filters.search.toLowerCase())) return false;

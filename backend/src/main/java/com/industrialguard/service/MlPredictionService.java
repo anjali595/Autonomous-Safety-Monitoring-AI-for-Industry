@@ -2,6 +2,7 @@ package com.industrialguard.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.industrialguard.dto.BrowserSensorPredictionBatchRequest;
 import com.industrialguard.dto.MlPredictionRequest;
 import com.industrialguard.dto.MlPredictionResponse;
 import com.industrialguard.dto.SensorModelPredictionResponse;
@@ -108,17 +109,33 @@ public class MlPredictionService {
         return results;
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public List<SensorModelPredictionResponse> recordBrowserPredictions(
+            BrowserSensorPredictionBatchRequest request) {
+        Instant predictedAt = Instant.now();
+        List<SensorModelPrediction> stored = predictions.saveAll(request.predictions().stream()
+                .map(item -> new SensorModelPrediction(
+                        request.siteId().trim(), item.prediction(), item.targetName(),
+                        json.write(item.probabilities()), json.write(item.features()), predictedAt))
+                .toList());
+        return stored.stream().map(this::response).toList();
+    }
+
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<SensorModelPredictionResponse> history(String siteId) {
         if (siteId == null || siteId.isBlank()) {
             throw new IllegalArgumentException("siteId is required to retrieve site model predictions");
         }
         return predictions.findTop100BySiteIdOrderByPredictedAtDesc(siteId).stream()
-                .map(item -> new SensorModelPredictionResponse(
-                        item.getId(), item.getSiteId(), item.getPrediction(), item.getTargetName(),
-                        doubleMap(json.read(item.getProbabilitiesJson())),
-                        doubleMap(json.read(item.getFeaturesJson())), item.getPredictedAt()))
+                .map(this::response)
                 .toList();
+    }
+
+    private SensorModelPredictionResponse response(SensorModelPrediction item) {
+        return new SensorModelPredictionResponse(
+                item.getId(), item.getSiteId(), item.getPrediction(), item.getTargetName(),
+                doubleMap(json.read(item.getProbabilitiesJson())),
+                doubleMap(json.read(item.getFeaturesJson())), item.getPredictedAt());
     }
 
     private Map<String, Double> doubleMap(com.fasterxml.jackson.databind.JsonNode node) {

@@ -145,6 +145,7 @@ function predictRow(model, features, rowNumber) {
     probabilities: Object.fromEntries(
       model.classes.map((label, index) => [String(label), probabilities[index]]),
     ),
+    features,
   };
 }
 
