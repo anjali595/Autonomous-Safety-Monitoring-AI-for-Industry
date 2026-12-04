@@ -12,6 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -42,6 +43,13 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> invalidArgument(IllegalArgumentException exception, HttpServletRequest request) {
         String message = exception.getMessage() == null ? "Request parameter is invalid" : exception.getMessage();
         return error(HttpStatus.BAD_REQUEST, message, request, Map.of());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiError> status(ResponseStatusException exception, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        String message = exception.getReason() == null ? status.getReasonPhrase() : exception.getReason();
+        return error(status, message, request, Map.of());
     }
 
     private ResponseEntity<ApiError> error(

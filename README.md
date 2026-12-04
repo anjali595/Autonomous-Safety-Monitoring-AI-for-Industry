@@ -50,7 +50,7 @@ Set-Location backend
 .\run-local.ps1
 ```
 
-The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode.
+The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. Password-based sign-up and sign-in are enabled in local profiles. If `AUTH_JWT_SECRET` is not set locally, the backend generates a temporary signing key on startup; existing accounts remain in SQLite, but users must sign in again after a backend restart. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode.
 
 The local SQLite database is created under `backend\`. Do not replace it with a real device feed unless the hardware is connected and configured.
 
@@ -65,7 +65,7 @@ $env:VITE_API_BASE_URL = "http://localhost:8080/api/v1"
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The frontend environment variable can also be set in an untracked `Frontend\.env.local`.
+Open `http://localhost:5173`. The frontend environment variable can also be set in an untracked `Frontend\.env.local`. The local Vite development mode enables the email/password forms automatically.
 
 ### 4. Validate
 
@@ -118,9 +118,9 @@ The presentation deployment is documented in [`deployment/README.md`](./deployme
 
 - **Vercel (single-project temporary demo):** deploy from the repository root with the root `vercel.json`. It routes the frontend and Spring Boot container through one Vercel project and uses in-memory H2. Data can reset when the service scales down or restarts.
 - **Render (alternative):** the root `render.yaml` is a separate Render deployment and currently requests paid plans. Render free services have cold starts, and its free PostgreSQL database expires after 30 days.
-- Configure the Vercel environment variables, `VITE_AUTH_MODE=demo`, and a private site-scoped device key where needed. A durable database requires an external database provider.
+- Configure `VITE_AUTH_MODE=password`, a private `AUTH_JWT_SECRET`, and a private site-scoped device key where needed. The Vercel-only account and application data are held in in-memory H2 and can be lost when an instance restarts or requests reach another instance. A durable database and shared account store require an external database provider.
 
-The Render `presentation` profile and frontend demo authentication are for showcases only: API writes are public, demo sign-in/sign-up do not create real accounts, and the signup code is not a security control. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
+The Vercel-only password flow creates real accounts with BCrypt-hashed passwords and signed access tokens, but the account store is ephemeral and not shared across instances. Do not use it for production identities or safety-critical operations. The Render `presentation` profile remains a public showcase mode. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
 
 ## Main API routes
 

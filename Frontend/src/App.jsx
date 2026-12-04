@@ -19,7 +19,7 @@ import {
   getCurrentUser,
   initializeAuth,
   isAuthConfigured,
-  isDemoAuthEnabled,
+  isPasswordAuthEnabled,
   signIn,
   signOut,
 } from './services/authService';
@@ -123,13 +123,13 @@ export default function App() {
     };
   }, [authenticated, selectedSite, sites, sitesLoaded]);
 
-  const handleLogin = async () => {
+  const handleLogin = async (credentials) => {
     setAuthError('');
     try {
-      const result = await signIn();
-      if (result === 'demo') {
+      const session = await signIn(credentials);
+      if (session?.user) {
+        setCurrentUser(session.user);
         setAuthenticated(true);
-        setCurrentUser(guestUser);
       }
     } catch (error) {
       setAuthError(error.message);
@@ -137,10 +137,14 @@ export default function App() {
     }
   };
 
-  const handleSignup = async () => {
+  const handleSignup = async (credentials) => {
     setAuthError('');
     try {
-      await signIn({ register: true });
+      const session = await signIn({ ...credentials, register: true });
+      if (session?.user) {
+        setCurrentUser(session.user);
+        setAuthenticated(true);
+      }
     } catch (error) {
       setAuthError(error.message);
       throw error;
@@ -148,11 +152,13 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (!isDemoAuthEnabled()) {
+    if (isAuthConfigured()) {
       await signOut();
       return;
     }
+    await signOut();
     setAuthenticated(false);
+    setCurrentUser(guestUser);
   };
 
   const handleSiteCreated = (site) => {
@@ -180,7 +186,7 @@ export default function App() {
               <Login
                 onLogin={handleLogin}
                 authConfigured={isAuthConfigured()}
-                demoMode={isDemoAuthEnabled()}
+                passwordAuthEnabled={isPasswordAuthEnabled()}
                 error={authError}
               />
             }
@@ -191,7 +197,7 @@ export default function App() {
               <Signup
                 onSignup={handleSignup}
                 authConfigured={isAuthConfigured()}
-                demoMode={isDemoAuthEnabled()}
+                passwordAuthEnabled={isPasswordAuthEnabled()}
                 error={authError}
               />
             }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ChevronLeft, Lock, Mail, User } from 'lucide-react';
 import AuthFactoryPanel from '../components/ui/AuthFactoryPanel';
 
 function GridBackground() {
@@ -27,9 +27,33 @@ function FloatingOrbs() {
   );
 }
 
-export default function Signup({ onSignup, authConfigured, demoMode }) {
+export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }) {
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const canRegister = authConfigured && !demoMode;
+  const canRegister = passwordAuthEnabled || authConfigured;
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await onSignup({ name: name.trim(), email: email.trim(), password });
+      if (passwordAuthEnabled) navigate('/');
+    } catch (signupError) {
+      setError(signupError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleProviderSignup = async () => {
     setError('');
@@ -39,6 +63,8 @@ export default function Signup({ onSignup, authConfigured, demoMode }) {
       setError(signupError.message);
     }
   };
+
+  const inputStyle = 'w-full pl-10 sm:pl-11 pr-4 py-3 sm:py-3.5 bg-white/[0.03] border border-white/[0.06] rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/40 focus:bg-white/[0.05] transition-colors duration-200 text-sm';
 
   return (
     <div className="min-h-screen min-h-dvh bg-black flex flex-col lg:flex-row relative overflow-hidden">
@@ -65,9 +91,7 @@ export default function Signup({ onSignup, authConfigured, demoMode }) {
           <div className="mb-6 sm:mb-8">
             <h2 className="text-xl sm:text-2xl font-bold text-white mb-1.5 sm:mb-2 font-display">Create account</h2>
             <p className="text-xs sm:text-sm text-gray-500">
-              {canRegister
-                ? 'Create your organization account through Keycloak.'
-                : 'Account creation is not enabled for this deployment.'}
+              Create an account to access your safety dashboard.
             </p>
           </div>
 
@@ -77,14 +101,73 @@ export default function Signup({ onSignup, authConfigured, demoMode }) {
             </p>
           )}
 
-          {canRegister ? (
+          {passwordAuthEnabled && (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-name">Full name</label>
+                <div className="relative">
+                  <User className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
+                  <input id="signup-name" type="text" autoComplete="name" required maxLength={100} value={name}
+                    onChange={(event) => setName(event.target.value)} placeholder="Your name" className={inputStyle} />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-email">Email</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
+                  <input id="signup-email" type="email" autoComplete="email" required maxLength={254} value={email}
+                    onChange={(event) => setEmail(event.target.value)} placeholder="name@company.com" className={inputStyle} />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-password">Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
+                  <input id="signup-password" type="password" autoComplete="new-password" required minLength={8} maxLength={72}
+                    value={password} onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 8 characters" className={inputStyle} />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-confirm">Confirm password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
+                  <input id="signup-confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={72}
+                    value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Enter your password again" className={inputStyle} />
+                </div>
+              </div>
+
+              <button type="submit" disabled={loading}
+                className="w-full py-3 sm:py-3.5 bg-white text-black font-semibold rounded-xl hover:bg-gray-100 transition-colors duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                {loading ? (
+                  <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                ) : (
+                  <>Create Account <ArrowRight className="w-4 h-4" /></>
+                )}
+              </button>
+            </form>
+          )}
+
+          {authConfigured && !passwordAuthEnabled && (
             <button type="button" onClick={handleProviderSignup}
               className="w-full py-3 sm:py-3.5 bg-white text-black font-semibold rounded-xl hover:bg-gray-100 transition-colors duration-200 flex items-center justify-center gap-2 text-sm">
               Continue to organization registration <ArrowRight className="w-4 h-4" />
             </button>
-          ) : (
-            <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-100">
-              Configure the organization identity provider to enable account registration. No account is created on this page.
+          )}
+
+          {!canRegister && (
+            <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-100">
+              Configure `VITE_AUTH_MODE=password` or the organization identity provider to enable registration.
+            </p>
+          )}
+
+          {passwordAuthEnabled && (
+            <p className="mt-4 text-center text-[9px] sm:text-[10px] leading-relaxed text-gray-500">
+              Passwords are stored as salted hashes. Account data may be cleared when this deployment restarts.
             </p>
           )}
 

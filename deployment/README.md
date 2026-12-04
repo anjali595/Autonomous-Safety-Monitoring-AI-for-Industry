@@ -17,21 +17,22 @@ This is a $0 demo setup only while Vercel Hobby's free compute limits are respec
 
 | Variable | Value | Exposure |
 |---|---|---|
-| `VITE_AUTH_MODE` | `demo` | Public frontend build setting |
+| `VITE_AUTH_MODE` | `password` | Public frontend build setting |
 | `SPRING_PROFILES_ACTIVE` | `vercel-demo` | Backend runtime |
 | `PORT` | `8080` | Backend runtime |
+| `AUTH_JWT_SECRET` | At least 32 random bytes (for example, a 64-character random value) | Backend secret; never expose to the frontend |
 | `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
 
-The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. No API-host or CORS variable is required. Do not add database variables for this no-database configuration.
+The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. No API-host or CORS variable is required. Do not add database variables for this no-database configuration. Generate a unique signing key, keep it stable across redeployments and backend instances, and store it only as a Vercel backend environment variable.
 
-The `vercel-demo` profile creates an in-memory database and seeds demo sites when a container starts. Its API is publicly writable and demo sign-in does not verify identities; use sample/demo data only. Container restarts, scale-down, and separate instances may reset or isolate uploaded data. Do not use this profile for real users or safety-critical monitoring.
+The `vercel-demo` profile creates an in-memory database and seeds sites when a container starts. Sign-up stores a BCrypt password hash and login returns a signed access token; protected API routes require that token. Accounts and application data can be lost on container restarts/scale-down and are not shared across separate instances. Use this only for temporary presentation accounts and non-sensitive data, not production identity or safety-critical monitoring.
 
 5. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
 
 ### 2. Verify
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
-- Open the root site, select **Continue to Dashboard**, and check that the dashboard lists seeded sites. This deployment does not verify user identities.
+- Open the root site, create an account, sign in, and check that the dashboard lists seeded sites.
 - Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor, and it may disappear after a container restart.
 - For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded readings are temporary and can reset.
 
@@ -43,6 +44,6 @@ Render can keep the frontend, backend, and database under one Render account, bu
 
 ## Production and hardware safety
 
-This repository is an academic presentation prototype, not a certified industrial safety system. The demo profile has no user authentication or authorization for API writes. Do not send sensitive, safety-critical, or operational data. Vercel's free serverless/container compute can scale down while idle, so it is not appropriate for guaranteed always-on telemetry or alarms.
+This repository is an academic presentation prototype, not a certified industrial safety system. The `vercel-demo` profile authenticates app users, but its account/data store is temporary and its free compute can scale down while idle. Do not send sensitive, safety-critical, or operational data. It is not appropriate for guaranteed always-on telemetry or alarms.
 
 For production, separately configure the `production` profile with Keycloak, role-based authorization, durable PostgreSQL with backups, monitoring, restore procedures, and a continuously available backend. Validate sensors, units, thresholds, failure modes, and alerts before any operational use. The MQ-2 raw ADC value is not ppm; only send calibrated gas measurements as `gas`.
