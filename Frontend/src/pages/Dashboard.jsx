@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { AlertTriangle, ShieldAlert, Activity, FileText, Zap, Clock, Eye, ArrowRight } from 'lucide-react';
 import KPICard from '../components/cards/KPICard';
@@ -9,8 +9,8 @@ import SensorTrendChart from '../components/charts/SensorTrendChart';
 import StatusBadge from '../components/common/StatusBadge';
 import LoadingState from '../components/common/LoadingState';
 import ErrorState from '../components/common/ErrorState';
-import { getSensorReadings, refreshSensorReadings } from '../services/sensorService';
-import { getRiskAssessment, refreshRiskAssessment } from '../services/riskService';
+import { getSensorReadings } from '../services/sensorService';
+import { getRiskAssessment } from '../services/riskService';
 import { getAlerts } from '../services/alertService';
 import { getIncidents } from '../services/incidentService';
 import { getModelPredictionHistory } from '../services/demoService';
@@ -26,9 +26,11 @@ export default function Dashboard() {
   const [incidents, setIncidents] = useState([]);
   const [modelPredictions, setModelPredictions] = useState([]);
   const [error, setError] = useState('');
+  const requestVersion = useRef(0);
 
-  async function loadDashboard() {
-    setLoading(true);
+  const loadDashboard = useCallback(async (showLoading = true) => {
+    const requestId = ++requestVersion.current;
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const [s, r, a, i, predictions] = await Promise.all([
@@ -38,36 +40,36 @@ export default function Dashboard() {
         getIncidents({ siteId: selectedSite }),
         getModelPredictionHistory(selectedSite),
       ]);
+      if (requestId !== requestVersion.current) return;
       setSensors(s);
       setRisk(r);
       setAlerts(a);
       setIncidents(i);
       setModelPredictions(predictions);
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === requestVersion.current) setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (requestId === requestVersion.current && showLoading) setLoading(false);
     }
-  }
+  }, [selectedSite]);
 
-  useEffect(() => { loadDashboard(); }, [selectedSite]);
-
-  // Auto-refresh sensors every 8 seconds
   useEffect(() => {
-    if (loading) return;
-    const interval = setInterval(async () => {
-      try {
-        const newSensors = await refreshSensorReadings(selectedSite);
-        setSensors({ ...newSensors });
-        const newRisk = await refreshRiskAssessment(selectedSite);
-        setRisk(newRisk);
-        setError('');
-      } catch (requestError) {
-        setError(requestError.message);
-      }
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [loading, selectedSite]);
+    let active = true;
+    const refresh = (showLoading = false) => {
+      if (active) loadDashboard(showLoading);
+    };
+    const onFocus = () => refresh();
+
+    refresh(true);
+    const interval = setInterval(() => refresh(), 5000);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      requestVersion.current += 1;
+    };
+  }, [loadDashboard]);
 
   if (loading) return <LoadingState message="Loading safety dashboard…" />;
   if (error) return <ErrorState message={error} onRetry={loadDashboard} />;
