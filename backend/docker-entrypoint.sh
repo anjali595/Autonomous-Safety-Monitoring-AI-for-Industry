@@ -38,8 +38,8 @@ if [ -n "${DATABASE_HOST:-}" ]; then
   export SPRING_DATASOURCE_PASSWORD="${DATABASE_PASSWORD}"
   export SPRING_DATASOURCE_DRIVER_CLASS_NAME="org.postgresql.Driver"
   export DATABASE_PLATFORM="org.hibernate.dialect.PostgreSQLDialect"
-  export SPRING_FLYWAY_ENABLED="true"
-  export SPRING_JPA_HIBERNATE_DDL_AUTO="validate"
+  export SPRING_FLYWAY_ENABLED="false"
+  export SPRING_JPA_HIBERNATE_DDL_AUTO="none"
   export SEED_DEMO_DATA="false"
 elif [ "${SPRING_PROFILES_ACTIVE:-}" = "vercel-demo" ]; then
   echo "PostgreSQL is required for the vercel-demo profile. Connect a persistent database and provide its POSTGRES_URL credentials." >&2

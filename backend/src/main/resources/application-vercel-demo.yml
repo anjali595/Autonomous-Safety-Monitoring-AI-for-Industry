@@ -1,3 +1,7 @@
+server:
+  address: 0.0.0.0
+  port: ${SERVER_PORT:${PORT:8080}}
+
 spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:industrialguard;MODE=LEGACY;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
@@ -11,7 +15,7 @@ spring:
   jpa:
     database-platform: ${DATABASE_PLATFORM:org.hibernate.dialect.H2Dialect}
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:none}
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:false}
     locations:

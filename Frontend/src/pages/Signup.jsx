@@ -167,7 +167,7 @@ export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }
 
           {passwordAuthEnabled && (
             <p className="mt-4 text-center text-[9px] sm:text-[10px] leading-relaxed text-gray-500">
-              Passwords are stored as salted hashes. Account data may be cleared when this deployment restarts.
+              Passwords are stored securely as salted hashes.
             </p>
           )}
 

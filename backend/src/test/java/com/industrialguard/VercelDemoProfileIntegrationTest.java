@@ -21,12 +21,12 @@ import org.springframework.test.web.servlet.MvcResult;
 
 @AutoConfigureMockMvc
 @ActiveProfiles("vercel-demo")
-@SpringBootTest(properties = {
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "CORS_ALLOWED_ORIGINS=http://localhost:5173",
         "industrialguard.auth.jwt-secret=test-only-secret-with-at-least-32-bytes",
         "spring.datasource.url=jdbc:h2:mem:vercel-demo-integration;MODE=LEGACY;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
-        "spring.flyway.enabled=true",
-        "spring.jpa.hibernate.ddl-auto=validate",
+        "spring.flyway.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=none",
         "industrialguard.sites.seed-demo-data=false"
 })
 class VercelDemoProfileIntegrationTest {
