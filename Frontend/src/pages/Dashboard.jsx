@@ -129,7 +129,7 @@ export default function Dashboard() {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/demo')}
+            onClick={() => navigate('/data-lab')}
             className="text-sm font-medium text-primary hover:text-primary-hover"
           >
             Add model data

@@ -17,14 +17,12 @@ This is a $0 demo setup only while Vercel Hobby's free compute limits are respec
 
 | Variable | Value | Exposure |
 |---|---|---|
-| `VITE_API_BASE_URL` | `/api/v1` | Public frontend build setting |
 | `VITE_AUTH_MODE` | `demo` | Public frontend build setting |
 | `SPRING_PROFILES_ACTIVE` | `vercel-demo` | Backend runtime |
 | `PORT` | `8080` | Backend runtime |
-| `CORS_ALLOWED_ORIGINS` | `https://<your-project>.vercel.app` | Backend config |
 | `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
 
-Set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, with no path or trailing slash. `VITE_API_BASE_URL` is intentionally a relative URL so the browser calls the API through the same Vercel domain. Do not add database variables for this no-database configuration.
+The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. No API-host or CORS variable is required. Do not add database variables for this no-database configuration.
 
 The `vercel-demo` profile creates an in-memory database and seeds demo sites when a container starts. Its API is publicly writable and demo sign-in does not verify identities; use sample/demo data only. Container restarts, scale-down, and separate instances may reset or isolate uploaded data. Do not use this profile for real users or safety-critical monitoring.
 
@@ -33,7 +31,7 @@ The `vercel-demo` profile creates an in-memory database and seeds demo sites whe
 ### 2. Verify
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
-- Open the root site, use the demo sign-in, and check that the dashboard lists seeded sites.
+- Open the root site, select **Continue to Dashboard**, and check that the dashboard lists seeded sites. This deployment does not verify user identities.
 - Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor, and it may disappear after a container restart.
 - For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded readings are temporary and can reset.
 

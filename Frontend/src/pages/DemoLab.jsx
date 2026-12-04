@@ -111,7 +111,7 @@ export default function DemoLab() {
     mq2: '680',
   });
   const [zone, setZone] = useState('Zone A — Assembly Line');
-  const [cameraId, setCameraId] = useState('CAM-DEMO-01');
+  const [cameraId, setCameraId] = useState('CAM-01');
   const [visionFile, setVisionFile] = useState(null);
   const [visionPreview, setVisionPreview] = useState('');
   const [visionResult, setVisionResult] = useState(null);
@@ -186,7 +186,7 @@ export default function DemoLab() {
       type,
       value,
       siteId: selectedSite,
-      zone: definition?.zone || 'Demo floor',
+      zone: definition?.zone || 'Test floor',
     };
   });
 
@@ -237,7 +237,7 @@ export default function DemoLab() {
     const result = await runAction(
       'sensorFile',
       () => importDemoSensorFile(sensorFile, selectedSite),
-      (response) => `Imported ${response.imported} demo sensor readings. Dashboard, alerts, charts, and risk now use the imported records.`,
+      (response) => `Imported ${response.imported} sample sensor readings. Dashboard, alerts, charts, and risk now use the imported records.`,
     );
     if (result) {
       setSensorFile(null);
@@ -272,7 +272,7 @@ export default function DemoLab() {
     }
     const result = await runAction(
       'vision',
-      () => predictVisionMedia(visionFile, cameraId.trim(), zone.trim() || 'Demo floor', selectedSite),
+      () => predictVisionMedia(visionFile, cameraId.trim(), zone.trim() || 'Test floor', selectedSite),
       (response) => `${response.detectionCount} detections from ${response.sampledFrames} ${response.mediaType === 'video' ? 'sampled video frames' : 'image'}. Events were added to the vision, alerts, and risk workflows.`,
     );
     if (result) {
@@ -291,17 +291,17 @@ export default function DemoLab() {
         className,
         confidence: 0.92,
         violation: ['no-helmet', 'no-vest'].includes(className),
-        cameraId: cameraId.trim() || 'CAM-DEMO-01',
-        zone: zone.trim() || 'Demo floor',
+        cameraId: cameraId.trim() || 'CAM-01',
+        zone: zone.trim() || 'Test floor',
         siteId: selectedSite,
       }),
-      (event) => `Recorded a simulated ${event.className} event (${Math.round(event.confidence * 100)}% demo confidence) in the normal vision and risk workflow.`,
+      (event) => `Recorded a simulated ${event.className} event (${Math.round(event.confidence * 100)}% confidence) in the normal vision and risk workflow.`,
     );
     if (result) await refreshRisk();
   };
 
   if (loadError && !definitions.length) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
-  if (!definitions.length) return <LoadingState message="Preparing the demo workspace…" />;
+  if (!definitions.length) return <LoadingState message="Preparing the workspace…" />;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
@@ -309,12 +309,12 @@ export default function DemoLab() {
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="max-w-3xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary-light px-3 py-1 text-xs font-semibold tracking-wide text-primary">
-              <Database className="h-3.5 w-3.5" /> LIVE + DEMO DATA
+              <Database className="h-3.5 w-3.5" /> LIVE + SAMPLE DATA
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Demo &amp; Data Lab</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Data &amp; Testing Lab</h1>
             <p className="mt-1 text-sm font-medium text-primary">Selected site: {selectedSiteName}</p>
             <p className="mt-2 text-sm leading-relaxed text-text-muted sm:text-base">
-              Explore the real monitoring workflow without physical sensors. Demo readings are labeled, stored separately by source, and processed by the same dashboard, alerts, and risk rules as live sensor readings.
+              Test sensor scenarios, import histories, and run model and PPE checks. Imported or simulated readings are labeled as sample data and never represent live device readings.
             </p>
           </div>
           <div className="min-w-52 rounded-xl border border-border bg-surface-alt p-4">
@@ -334,7 +334,7 @@ export default function DemoLab() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel
           title="Run a sensor scenario"
-          description="One click submits five timestamped demo readings together. This does not replace or modify physical sensor input."
+          description="Submit five timestamped test readings together. This does not replace or modify physical sensor input."
           icon={Activity}
         >
           <p className="mb-4 rounded-lg bg-surface-alt px-3 py-2 text-sm text-text-muted">
@@ -388,7 +388,7 @@ export default function DemoLab() {
             </div>
             <button type="submit" disabled={Boolean(busy)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60">
               {busy === 'manual' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              Submit all {definitions.length} demo readings
+              Submit all {definitions.length} test readings
             </button>
           </form>
           <ResultNotice notice={notices.manual} error={errors.manual} />
@@ -418,7 +418,7 @@ export default function DemoLab() {
             </div>
             <button type="submit" disabled={Boolean(busy)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60">
               {busy === 'sensorFile' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              Import demo readings
+              Import sample readings
             </button>
           </form>
           <ResultNotice notice={notices.sensorFile} error={errors.sensorFile} />
@@ -560,7 +560,7 @@ export default function DemoLab() {
         </Panel>
 
         <Panel
-          title="Simulate a PPE event"
+          title="Test a PPE event"
           description="When optional camera inference dependencies are unavailable, record a clearly labeled synthetic PPE event to exercise the existing vision alert and risk pipeline."
           icon={Video}
         >
@@ -569,11 +569,11 @@ export default function DemoLab() {
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" disabled={Boolean(busy)} onClick={() => addPpeDemoEvent('no-helmet')} className="rounded-xl border border-critical-border bg-critical-bg p-4 text-left transition hover:shadow-md disabled:opacity-60">
-              <span className="block text-sm font-semibold text-critical">Simulate no helmet</span>
+              <span className="block text-sm font-semibold text-critical">Test a no-helmet event</span>
               <span className="mt-1 block text-xs text-text-muted">Creates a synthetic safety violation</span>
             </button>
             <button type="button" disabled={Boolean(busy)} onClick={() => addPpeDemoEvent('helmet')} className="rounded-xl border border-safe-border bg-safe-bg p-4 text-left transition hover:shadow-md disabled:opacity-60">
-              <span className="block text-sm font-semibold text-safe">Simulate PPE compliant</span>
+              <span className="block text-sm font-semibold text-safe">Test a helmet detection</span>
               <span className="mt-1 block text-xs text-text-muted">Creates a synthetic helmet detection</span>
             </button>
           </div>

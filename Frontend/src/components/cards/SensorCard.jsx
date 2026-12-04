@@ -75,7 +75,7 @@ export default function SensorCard({ type, data, delay = 0 }) {
             <span className="text-lg font-normal text-text-muted ml-1">{unit}</span>
           </p>
           <p className="text-xs text-text-muted mt-1">{timeAgo(data.lastUpdated)}</p>
-          {data.dataSource === 'DEMO' && <p className="text-[10px] text-primary mt-1 font-medium">Demo input</p>}
+          {data.dataSource === 'DEMO' && <p className="text-[10px] text-primary mt-1 font-medium">Sample input</p>}
         </div>
 
         {sparkData.length > 0 && (

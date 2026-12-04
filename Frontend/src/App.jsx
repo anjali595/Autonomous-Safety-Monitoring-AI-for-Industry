@@ -13,7 +13,6 @@ import IncidentDetail from './pages/IncidentDetail';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import DemoLab from './pages/DemoLab';
-import { users } from './data/mockData';
 import { getRiskAssessment } from './services/riskService';
 import { getSites } from './services/siteService';
 import {
@@ -25,6 +24,8 @@ import {
   signOut,
 } from './services/authService';
 
+const guestUser = { name: 'Guest User', role: 'Identity not verified' };
+
 export default function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -34,7 +35,7 @@ export default function App() {
   const [sitesLoaded, setSitesLoaded] = useState(false);
   const [siteLoadAttempt, setSiteLoadAttempt] = useState(0);
   const [siteLoadError, setSiteLoadError] = useState('');
-  const [currentUser, setCurrentUser] = useState(users[0]);
+  const [currentUser, setCurrentUser] = useState(guestUser);
   const [systemState, setSystemState] = useState(null);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ig-darkMode') !== 'false');
 
@@ -44,7 +45,7 @@ export default function App() {
       .then((signedIn) => {
         if (!active) return;
         setAuthenticated(signedIn);
-        setCurrentUser(getCurrentUser() || users[0]);
+        setCurrentUser(getCurrentUser() || guestUser);
         setAuthError('');
       })
       .catch((error) => {
@@ -128,7 +129,7 @@ export default function App() {
       const result = await signIn();
       if (result === 'demo') {
         setAuthenticated(true);
-        setCurrentUser(users[0]);
+        setCurrentUser(guestUser);
       }
     } catch (error) {
       setAuthError(error.message);
@@ -253,7 +254,8 @@ export default function App() {
           <Route path="/incidents/:id" element={<IncidentDetail />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="/demo" element={<DemoLab />} />
+          <Route path="/data-lab" element={<DemoLab />} />
+          <Route path="/demo" element={<Navigate to="/data-lab" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

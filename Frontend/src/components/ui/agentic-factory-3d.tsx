@@ -106,7 +106,7 @@ export default function AgenticFactory3D({
         <div className="status" id="status">
           <i />
           <span id="status-text">Monitoring active</span>
-          <span>PLANT / LIVE DEMO</span>
+          <span>PLANT / SAFETY OPERATIONS</span>
         </div>
       </header>
       <div className="scene-heading debug-ui">
@@ -196,7 +196,7 @@ export default function AgenticFactory3D({
       </div>
       <footer className="footer">
         <span className="wordmark">
-          IndustrialGuard AI · <span>Safety operations demo</span>
+          IndustrialGuard AI · <span>Safety operations</span>
         </span>
         <span className="footer-center debug-ui">DESIGNED BY YOU</span>
         <span className="hint debug-ui">
@@ -562,7 +562,7 @@ function initMachineScene(
       print(c, 'INDUSTRIALGUARD AI', 45, 79, 40, '#d9d8cd', 650)
       print(c, '·  sensors  ·  risk  ·  response', 470, 79, 34, '#b8bdc1', 450)
       print(c, 'REAL-TIME SAFETY INTELLIGENCE    /    PLANT OPERATIONS', 47, 133, 19, '#737e88', 500)
-      print(c, 'DEMO 001', 1360, 130, 23, '#6ee7b7')
+      print(c, 'SITE 001', 1360, 130, 23, '#6ee7b7')
     })
     const plate = screen(machine, 7.35, 0.84, -0.4, 0.25, 3.51, engraving)
     plate.rotation.x = -Math.PI / 2

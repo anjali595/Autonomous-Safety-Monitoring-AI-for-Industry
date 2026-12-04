@@ -1,6 +1,6 @@
 # IndustrialGuard AI
 
-IndustrialGuard AI is a presentation-ready industrial safety monitoring prototype. It brings site-scoped sensor readings, PPE computer-vision events, risk assessments, alerts, incidents, and safety analytics into one web dashboard. Live hardware ingestion is supported alongside clearly labeled demo inputs.
+IndustrialGuard AI is an industrial safety monitoring prototype. It brings site-scoped sensor readings, PPE computer-vision events, risk assessments, alerts, incidents, and safety analytics into one web dashboard. Live hardware ingestion is supported alongside clearly labeled sample inputs.
 
 > **Safety notice:** This is an academic/demo prototype, not a certified safety system. Do not rely on it as the sole means of detecting hazards or protecting people. Model predictions are estimates, not guarantees, and the platform does not control machinery or emergency stops.
 
@@ -8,7 +8,7 @@ IndustrialGuard AI is a presentation-ready industrial safety monitoring prototyp
 
 - **Site-scoped dashboard:** create/select sites and view only that site's readings, risk, alerts, incidents, and analytics.
 - **Sensors:** accept temperature, humidity, calibrated gas, smoke, and raw MQ-2 ADC readings. Real devices show online only after recent `LIVE` readings; imported or manual `DEMO` data never marks hardware online.
-- **Demo Lab:** submit sensor values together, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
+- **Data Lab:** submit test sensor values, import sensor history from CSV/JSON, run the trained sensor model with feature CSV/JSON, and run PPE inference on image/video uploads when the Python models are available.
 - **Safety workflow:** review risk assessments and alerts, track incidents through resolution, and explore site-specific trends.
 - **ESP32 integration:** an Arduino example sends DHT22 temperature/humidity and MQ-2 raw ADC readings over HTTPS using a site-scoped device key.
 - **Local persistence and deployment:** SQLite is used for local development; the Vercel-only demo profile uses an in-memory database that resets with its container. Render's optional PostgreSQL deployment is separate.
@@ -81,7 +81,7 @@ The API health check is `http://localhost:8080/actuator/health`; Swagger UI is `
 
 ## Sample CSV files
 
-The files in [`samples/`](./samples/) can be uploaded from **Demo Lab** after selecting a site:
+The files in [`samples/`](./samples/) can be uploaded from **Data Lab** after selecting a site:
 
 - [`sensor-history-sample.csv`](./samples/sensor-history-sample.csv) — multiple time-stamped readings for temperature, humidity, gas, smoke, and MQ-2. The importer assigns it to the currently selected site. Imported rows are `DEMO` data and leave sensors offline. Adjust the illustrative timestamps if needed.
 - [`trained-model-test-sample.csv`](./samples/trained-model-test-sample.csv) — the trained model's 12 numeric features for batch prediction. Its exact feature names must be preserved. Predictions depend on the trained artifact and are not expected labels or guarantees.
@@ -93,7 +93,7 @@ type,value,zone,recordedAt
 temperature,27.0,Assembly Line,2026-12-01T04:30:00Z
 ```
 
-`type` and `value` are required; `siteId`, `zone`, and ISO-8601 `recordedAt` are optional. If `siteId` is omitted, the selected site is used. CSV/JSON imports are validated as a batch before storage. Demo data is persisted and flows into that site's dashboard, history, alerts, and analytics.
+`type` and `value` are required; `siteId`, `zone`, and ISO-8601 `recordedAt` are optional. If `siteId` is omitted, the selected site is used. CSV/JSON imports are validated as a batch before storage. Imported data flows into that site's dashboard, history, alerts, and analytics. In the Vercel-only configuration, stored data is temporary and can reset when the service restarts or scales down.
 
 The model CSV must include these columns:
 

@@ -411,7 +411,7 @@ export default function Home({ onLogin, darkMode, setDarkMode }) {
               Built with <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">purpose</span>
             </h2>
             <p className="text-fluid-body text-gray-500 max-w-2xl mx-auto leading-relaxed px-2">
-              A B.Tech CSE mini-project from GLA University demonstrating how
+              A B.Tech CSE mini-project from GLA University showcasing how
               AI-driven monitoring transforms industrial safety operations.
             </p>
           </div>
@@ -458,10 +458,6 @@ export default function Home({ onLogin, darkMode, setDarkMode }) {
             </div>
             <div className="flex items-center gap-4 sm:gap-6">
               <span className="text-[9px] sm:text-[10px] text-gray-700 font-mono">React + Vite + Tailwind</span>
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[9px] sm:text-[10px] text-emerald-500/70">Demo Mode</span>
-              </div>
             </div>
           </div>
         </div>

@@ -17,7 +17,7 @@ const navItems = [
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/incidents', label: 'Incidents', icon: FileText },
   { path: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { path: '/demo', label: 'Demo Lab', icon: Database },
+  { path: '/data-lab', label: 'Data Lab', icon: Database },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
