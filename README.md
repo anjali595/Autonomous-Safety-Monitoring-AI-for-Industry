@@ -85,6 +85,7 @@ The files in [`samples/`](./samples/) can be uploaded from **Data Lab** after se
 
 - [`sensor-history-sample.csv`](./samples/sensor-history-sample.csv) — multiple time-stamped readings for temperature, humidity, gas, smoke, and MQ-2. The importer assigns it to the currently selected site. Imported rows are `DEMO` data and leave sensors offline. Adjust the illustrative timestamps if needed.
 - [`trained-model-test-sample.csv`](./samples/trained-model-test-sample.csv) — the trained model's 12 numeric features for batch prediction. Its exact feature names must be preserved. Predictions depend on the trained artifact and are not expected labels or guarantees.
+- [`fire-alarm-model-input-sample.csv`](./samples/fire-alarm-model-input-sample.csv) — 20 compact sensor-feature rows using the trained model's exact 12 headers. Upload it in **Run the trained sensor model**; the file contains no labels or expected results, and predictions come from the loaded model.
 
 Sensor-history CSV format:
 
