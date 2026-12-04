@@ -6,7 +6,7 @@ The root `vercel.json` configures Vercel's **Services** and **Container Runtime*
 
 This no-database mode uses an H2 in-memory database inside each Vercel backend container. You do not need Neon or another database provider. Data is lost when Vercel stops or replaces a container, and separate container instances do not share data. This mode is suitable only for a temporary presentation; it is not dependable storage for sensor history. Persistent readings require an external database provider.
 
-This is a $0 demo setup only while Vercel Hobby's free compute limits are respected. Exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system.
+This can stay within Vercel Hobby's free compute limits for light presentation use; quotas can change and exceeding them can pause deployments. The Spring service scales down when idle. Expect cold starts and do not treat this configuration as a continuously available or safety-critical sensor system. Model files are served as static frontend assets; inference runs on each visitor's device, not on Vercel's CPU.
 
 ### 1. Create the Vercel project
 
@@ -25,7 +25,11 @@ This is a $0 demo setup only while Vercel Hobby's free compute limits are respec
 
 The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. The `vercel-demo` profile allows the current `https://industrialguardai-mini.vercel.app` origin by default. If you use another Vercel domain or a custom domain, add `CORS_ALLOWED_ORIGINS` with the exact origin, including `https://` and no trailing slash. Do not add database variables for this no-database configuration. Generate a unique signing key, keep it stable across redeployments and backend instances, and store it only as a Vercel backend environment variable.
 
-The `vercel-demo` profile creates an in-memory database and seeds sites when a container starts. Sign-up stores a BCrypt password hash and login returns a signed access token; protected API routes require that token. Accounts and application data can be lost on container restarts/scale-down and are not shared across separate instances. The Vercel backend image does not include the local Python runtime, ML dependencies, or model artifacts, so actual sensor/vision model inference is unavailable in this deployment; use the local setup described in the main README for real model inference. Use this Vercel setup only for temporary presentation accounts and non-sensitive data, not production identity or safety-critical monitoring.
+The `vercel-demo` profile creates an in-memory database and seeds sites when a container starts. Sign-up stores a BCrypt password hash and login returns a signed access token; protected API routes require that token. Accounts and application data can be lost on container restarts/scale-down and are not shared across separate instances.
+
+The trained sensor classifier and YOLO PPE model are exported as browser-compatible static files in `Frontend/public/models/`. The Data & Testing Lab detects these files and runs model inference in the visitor's browser using WebAssembly; sensor CSV/JSON inputs and camera images/videos are processed locally and are not uploaded for inference. Actual YOLO detections are sent to the backend as vision events so the existing alerts and risk workflow can use them. This avoids installing Python, PyTorch, or YOLO in the Vercel container and avoids using Vercel CPU for model inference. Visitors still need a modern browser with WebAssembly; initial PPE use downloads the ONNX model and browser runtime.
+
+When retraining/replacing a model, update the source weights under `ML Model/` and regenerate the browser assets with `python tools/export_browser_models.py` in the local model environment, then deploy the updated `Frontend/public/models/` files. Use this Vercel setup only for temporary presentation accounts and non-sensitive data, not production identity or safety-critical monitoring.
 
 5. Deploy from `main`. If Vercel asks for a framework, let it read the services configuration; if necessary, select the Vercel Services/Container setup rather than configuring the project as only a static Vite site.
 
@@ -33,6 +37,7 @@ The `vercel-demo` profile creates an in-memory database and seeds sites when a c
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
 - Open the root site, create an account, sign in, and check that the dashboard lists seeded sites.
+- Open **Data & Testing Lab**. Both trained model status cards should report ready. Try a model-feature CSV; for PPE, use a supported image or video. Confirm detections and generated vision events appear. The first PPE run downloads the model for browser inference.
 - Upload the sample sensor CSV and verify that it appears as `DEMO` data. It does not represent a connected sensor, and it may disappear after a container restart.
 - For a short ESP32 presentation, use the Vercel site URL as the HTTPS API host and configure the same `SENSOR_INGEST_KEYS` secret in the device. Confirm real readings are labelled `LIVE`; uploaded readings are temporary and can reset.
 

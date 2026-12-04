@@ -39,6 +39,11 @@ export async function createDemoVisionEvent(request) {
   return apiRequest('/vision/events', { method: 'POST', body: request });
 }
 
+export async function createDemoVisionEvents(requests) {
+  if (!requests.length) return [];
+  return apiRequest('/vision/events/batch', { method: 'POST', body: requests });
+}
+
 export async function getMlStatus() {
   return apiRequest('/ml/status');
 }

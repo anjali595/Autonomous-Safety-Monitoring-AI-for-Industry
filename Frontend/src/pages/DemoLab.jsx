@@ -10,9 +10,10 @@ import StatusBadge from '../components/common/StatusBadge';
 import { getSensorDefinitions } from '../services/sensorService';
 import { getRiskAssessment } from '../services/riskService';
 import {
-  createDemoVisionEvent, getMlStatus, importDemoSensorFile,
+  createDemoVisionEvent, createDemoVisionEvents, getMlStatus, importDemoSensorFile,
   importModelFeatureFile, ingestDemoSensorReadings, predictVisionMedia,
 } from '../services/demoService';
+import { getBrowserInferenceStatus, predictSensorFeatureFile, predictVisionFile } from '../services/browserInference';
 
 const SCENARIOS = {
   safe: {
@@ -132,11 +133,20 @@ export default function DemoLab() {
     setVisionFile(null);
     setNotices({});
     setErrors({});
-    Promise.all([getSensorDefinitions(selectedSite), getMlStatus(), getRiskAssessment(selectedSite)])
-      .then(([sensorDefinitions, status, currentRisk]) => {
+    Promise.all([
+      getSensorDefinitions(selectedSite),
+      getMlStatus(),
+      getRiskAssessment(selectedSite),
+      getBrowserInferenceStatus(),
+    ])
+      .then(([sensorDefinitions, status, currentRisk, browserStatus]) => {
         if (!active) return;
         setDefinitions(sensorDefinitions);
-        setMlStatus(status);
+        setMlStatus({
+          ...status,
+          browserSensorEnabled: browserStatus.sensorEnabled,
+          browserVisionEnabled: browserStatus.visionEnabled,
+        });
         setRisk(currentRisk);
         const initial = sensorDefinitions.find((definition) => definition.type === 'temperature');
         if (initial) setZone(initial.zone);
@@ -254,7 +264,9 @@ export default function DemoLab() {
     }
     const result = await runAction(
       'modelFile',
-      () => importModelFeatureFile(modelFile, selectedSite),
+      () => mlStatus?.enabled
+        ? importModelFeatureFile(modelFile, selectedSite)
+        : predictSensorFeatureFile(modelFile),
       (response) => `${response.predictions.length} rows predicted using the trained sensor model.`,
     );
     if (result) {
@@ -272,7 +284,49 @@ export default function DemoLab() {
     }
     const result = await runAction(
       'vision',
-      () => predictVisionMedia(visionFile, cameraId.trim(), zone.trim() || 'Test floor', selectedSite),
+      async () => {
+        const camera = cameraId.trim();
+        const selectedZone = zone.trim() || 'Test floor';
+        if (mlStatus?.visionEnabled) {
+          return predictVisionMedia(visionFile, camera, selectedZone, selectedSite);
+        }
+
+        const inference = await predictVisionFile(visionFile);
+        const processedAt = Date.now();
+        const eventRequests = inference.detections.map((detection) => {
+          const normalizedClassName = detection.className.toLowerCase().replaceAll('_', '-');
+          return {
+            eventType: 'ppe_detection',
+            className: detection.className,
+            confidence: detection.confidence,
+            violation: ['no-helmet', 'no-vest'].includes(normalizedClassName),
+            cameraId: camera,
+            zone: selectedZone,
+            siteId: selectedSite,
+            evidenceRef: inference.mediaType === 'video'
+              ? `video-frame-${detection.timestampSeconds.toFixed(2)}s`
+              : null,
+            occurredAt: inference.mediaType === 'video'
+              ? new Date(processedAt - Math.max(
+                0,
+                (inference.durationSeconds - detection.timestampSeconds) * 1000,
+              )).toISOString()
+              : new Date(processedAt).toISOString(),
+          };
+        });
+        const savedEvents = await createDemoVisionEvents(eventRequests);
+        return {
+          ...inference,
+          cameraId: camera,
+          zone: selectedZone,
+          siteId: selectedSite,
+          detections: inference.detections.map((detection, index) => ({
+            ...detection,
+            violation: eventRequests[index].violation,
+            eventId: savedEvents[index].id,
+          })),
+        };
+      },
       (response) => `${response.detectionCount} detections from ${response.sampledFrames} ${response.mediaType === 'video' ? 'sampled video frames' : 'image'}. Events were added to the vision, alerts, and risk workflows.`,
     );
     if (result) {
@@ -303,6 +357,11 @@ export default function DemoLab() {
   if (loadError && !definitions.length) return <ErrorState message={loadError} onRetry={() => window.location.reload()} />;
   if (!definitions.length) return <LoadingState message="Preparing the workspace…" />;
 
+  const sensorModelReady = Boolean(mlStatus?.enabled || mlStatus?.browserSensorEnabled);
+  const sensorRunsInBrowser = Boolean(!mlStatus?.enabled && mlStatus?.browserSensorEnabled);
+  const visionModelReady = Boolean(mlStatus?.visionEnabled || mlStatus?.browserVisionEnabled);
+  const visionRunsInBrowser = Boolean(!mlStatus?.visionEnabled && mlStatus?.browserVisionEnabled);
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
       <header className="demo-page-header overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
@@ -314,7 +373,7 @@ export default function DemoLab() {
             <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">Data &amp; Testing Lab</h1>
             <p className="mt-1 text-sm font-medium text-primary">Selected site: {selectedSiteName}</p>
             <p className="mt-2 text-sm leading-relaxed text-text-muted sm:text-base">
-              Test sensor scenarios, import histories, and run model and PPE checks. Imported or simulated readings are labeled as sample data and never represent live device readings.
+              Test sensor scenarios, import histories, and run the trained sensor and PPE models. On Vercel, inference runs in this browser; uploaded media stays on this device.
             </p>
           </div>
           <div className="min-w-52 rounded-xl border border-border bg-surface-alt p-4">
@@ -426,12 +485,16 @@ export default function DemoLab() {
 
         <Panel
           title="Run the trained sensor model"
-          description="Upload rows with all 12 features expected by the trained joblib classifier. This runs the actual model; it does not invent fallback predictions."
+          description="Upload rows with all 12 features expected by the trained classifier. This runs the actual model; it does not invent fallback predictions."
           icon={ShieldAlert}
         >
-          <div className={`mb-4 flex items-center gap-2 rounded-xl border p-3 text-sm ${mlStatus?.enabled ? 'border-safe-border bg-safe-bg text-safe' : 'border-warning-border bg-warning-bg text-warning'}`}>
-            {mlStatus?.enabled ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-            <span>{mlStatus?.enabled ? 'Sensor model is ready.' : 'Sensor model is unavailable. Configure ML_ENABLED and its Python dependencies to run predictions.'}</span>
+          <div className={`mb-4 flex items-center gap-2 rounded-xl border p-3 text-sm ${sensorModelReady ? 'border-safe-border bg-safe-bg text-safe' : 'border-warning-border bg-warning-bg text-warning'}`}>
+            {sensorModelReady ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+            <span>{sensorModelReady
+              ? sensorRunsInBrowser
+                ? 'Trained sensor model is ready; predictions run locally in this browser.'
+                : 'Trained sensor model is ready.'
+              : 'Trained sensor model is unavailable in this deployment.'}</span>
           </div>
           <form onSubmit={submitModelFile} className="space-y-4">
             <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-5 text-center transition hover:border-primary/50">
@@ -465,7 +528,7 @@ export default function DemoLab() {
                 </button>
               </div>
             </details>
-            <button type="submit" disabled={Boolean(busy) || !mlStatus?.enabled} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={Boolean(busy) || !sensorModelReady} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
               {busy === 'modelFile' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
               Predict uploaded rows
             </button>
@@ -487,12 +550,16 @@ export default function DemoLab() {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel
           title="Computer-vision image & video"
-          description="Run PPE detection on a JPEG, PNG, WebP, BMP image or a video up to 60 seconds. Video is sampled every two seconds, with every detection saved as a vision event."
+          description="Run PPE detection on an image or a video up to 60 seconds. Video is sampled every two seconds, with each detection saved as a vision event."
           icon={Image}
         >
-          <div className={`mb-4 flex items-center gap-2 rounded-xl border p-3 text-sm ${mlStatus?.visionEnabled ? 'border-safe-border bg-safe-bg text-safe' : 'border-warning-border bg-warning-bg text-warning'}`}>
-            {mlStatus?.visionEnabled ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-            <span>{mlStatus?.visionEnabled ? 'YOLO vision model is ready.' : 'Image/video inference requires the configured YOLO model and ML Python dependencies.'}</span>
+          <div className={`mb-4 flex items-center gap-2 rounded-xl border p-3 text-sm ${visionModelReady ? 'border-safe-border bg-safe-bg text-safe' : 'border-warning-border bg-warning-bg text-warning'}`}>
+            {visionModelReady ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+            <span>{visionModelReady
+              ? visionRunsInBrowser
+                ? 'YOLO model is ready; images and videos are processed locally in this browser.'
+                : 'YOLO vision model is ready.'
+              : 'YOLO vision model is unavailable in this deployment.'}</span>
           </div>
           <form onSubmit={submitVision} className="space-y-4">
             <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface-alt px-4 py-5 text-center transition hover:border-primary/50">
@@ -528,7 +595,7 @@ export default function DemoLab() {
                 <input value={zone} onChange={(event) => setZone(event.target.value)} required className="mt-1.5 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-text outline-none focus:border-primary" />
               </label>
             </div>
-            <button type="submit" disabled={Boolean(busy) || !mlStatus?.visionEnabled} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={Boolean(busy) || !visionModelReady} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">
               {busy === 'vision' ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Image className="h-4 w-4" />}
               Run actual PPE inference
             </button>
@@ -565,7 +632,7 @@ export default function DemoLab() {
           icon={Video}
         >
           <p className="mb-4 rounded-xl border border-warning-border bg-warning-bg p-3 text-sm leading-relaxed text-warning">
-            Simulated detections are test inputs, not computer-vision predictions. Actual image and video predictions are available in the panel next to this one when YOLO is configured.
+            Simulated detections are test inputs, not computer-vision predictions. The panel next to this one runs the trained YOLO model when it is available.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <button type="button" disabled={Boolean(busy)} onClick={() => addPpeDemoEvent('no-helmet')} className="rounded-xl border border-critical-border bg-critical-bg p-4 text-left transition hover:shadow-md disabled:opacity-60">
@@ -581,7 +648,7 @@ export default function DemoLab() {
           <div className="mt-6 border-t border-border pt-5">
             <p className="text-sm font-semibold text-text">A note on prediction quality</p>
             <p className="mt-2 text-sm leading-relaxed text-text-muted">
-              The dashboard risk score is based on the configured sensor threshold and PPE event rules. The separately trained sensor model and YOLO detector produce their own outputs when their model files and Python dependencies are enabled. Results depend on input quality and model coverage; no system can guarantee perfect predictions.
+              The dashboard risk score is based on configured sensor thresholds and PPE event rules. Model results depend on input quality and training coverage; they are not a substitute for certified safety equipment or procedures.
             </p>
           </div>
         </Panel>

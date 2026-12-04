@@ -5,6 +5,8 @@ import com.industrialguard.dto.VisionEventResponse;
 import com.industrialguard.entity.VisionEvent;
 import com.industrialguard.service.VisionEventService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +24,13 @@ public class VisionController {
     @ResponseStatus(HttpStatus.CREATED)
     public VisionEventResponse ingest(@Valid @RequestBody VisionEventRequest request) {
         return response(events.ingest(request));
+    }
+
+    @PostMapping("/batch")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<VisionEventResponse> ingestBatch(
+            @RequestBody @NotEmpty List<@NotNull @Valid VisionEventRequest> requests) {
+        return events.ingestBatch(requests).stream().map(this::response).toList();
     }
 
     @GetMapping

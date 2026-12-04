@@ -341,6 +341,53 @@ class BackendApiIntegrationTest {
     }
 
     @Test
+    void persistsBrowserVisionPredictionBatchesAndFusesViolationsIntoRisk() throws Exception {
+        mockMvc.perform(post("/api/v1/vision/events/batch")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                [
+                                  {
+                                    "eventType": "ppe_detection",
+                                    "className": "no-helmet",
+                                    "confidence": 0.91,
+                                    "violation": true,
+                                    "cameraId": "CAM-03",
+                                    "zone": "Zone A",
+                                    "siteId": "plant-a"
+                                  },
+                                  {
+                                    "eventType": "ppe_detection",
+                                    "className": "helmet",
+                                    "confidence": 0.88,
+                                    "violation": false,
+                                    "cameraId": "CAM-03",
+                                    "zone": "Zone A",
+                                    "siteId": "plant-a"
+                                  }
+                                ]
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].className").value("no-helmet"))
+                .andExpect(jsonPath("$[0].violation").value(true))
+                .andExpect(jsonPath("$[1].className").value("helmet"));
+
+        mockMvc.perform(get("/api/v1/vision/events").param("siteId", "plant-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        mockMvc.perform(get("/api/v1/risk/current").param("siteId", "plant-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("CRITICAL"));
+    }
+
+    @Test
+    void rejectsEmptyBrowserVisionPredictionBatches() throws Exception {
+        mockMvc.perform(post("/api/v1/vision/events/batch")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[]"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reportsBothModelAdaptersAndRejectsImageInferenceWhenMlIsDisabled() throws Exception {
         mockMvc.perform(get("/api/v1/ml/status"))
                 .andExpect(status().isOk())
