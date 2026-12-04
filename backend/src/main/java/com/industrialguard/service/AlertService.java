@@ -4,11 +4,14 @@ import com.industrialguard.dto.AlertResponse;
 import com.industrialguard.entity.SafetyAlert;
 import com.industrialguard.entity.SensorReading;
 import com.industrialguard.entity.VisionEvent;
+import com.industrialguard.event.AlertCreatedEvent;
 import com.industrialguard.exception.NotFoundException;
 import com.industrialguard.model.AlertStatus;
 import com.industrialguard.model.Severity;
 import com.industrialguard.repository.SafetyAlertRepository;
 import java.util.List;
+import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,10 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AlertService {
     private final SafetyAlertRepository alerts;
     private final JsonService json;
+    private final ApplicationEventPublisher events;
 
-    public AlertService(SafetyAlertRepository alerts, JsonService json) {
+    public AlertService(SafetyAlertRepository alerts, JsonService json, ApplicationEventPublisher events) {
         this.alerts = alerts;
         this.json = json;
+        this.events = events;
     }
 
     @Transactional
@@ -43,32 +48,52 @@ public class AlertService {
         String recommendation = severity == Severity.critical
                 ? "Follow the site emergency procedure, verify the sensor reading, and isolate the affected zone if required."
                 : "Monitor the reading and verify environmental controls in the affected zone.";
-        alerts.save(new SafetyAlert(severity, title, reading.getType() + " sensor", "sensor", reading.getZone(),
+        publish(alerts.save(new SafetyAlert(severity, title, reading.getType() + " sensor", "sensor", reading.getZone(),
                 reading.getSiteId(), AlertStatus.active, recommendation,
                 json.write(java.util.Map.of("type", reading.getType(), "value", reading.getValue(),
                         "unit", reading.getUnit(), "threshold", threshold)),
-                reading.getRecordedAt()));
+                reading.getRecordedAt())));
     }
 
     @Transactional
     public void createVisionAlertIfNeeded(VisionEvent event) {
         if (!event.isViolation()) return;
         Severity severity = event.getConfidence() >= 0.8 ? Severity.critical : Severity.warning;
-        alerts.save(new SafetyAlert(severity,
+        publish(alerts.save(new SafetyAlert(severity,
                 "PPE violation — " + event.getClassName(),
                 "Camera " + event.getCameraId(), "vision", event.getZone(), event.getSiteId(),
                 AlertStatus.active, "Verify PPE compliance in the affected area and follow site response procedures.",
                 json.write(java.util.Map.of("eventType", event.getEventType(),
                         "className", event.getClassName(), "confidence", event.getConfidence(),
                         "evidenceRef", event.getEvidenceRef() == null ? "" : event.getEvidenceRef())),
-                event.getOccurredAt()));
+                event.getOccurredAt())));
+    }
+
+    @Transactional
+    public void createCriticalRiskAlertIfNeeded(String siteId, int score, String contributingJson, java.time.Instant at) {
+        if (siteId == null || alerts.existsBySiteIdAndSeverityAndStatus(
+                siteId, Severity.critical, AlertStatus.active)) return;
+        SafetyAlert saved = alerts.save(new SafetyAlert(Severity.critical,
+                "Critical aggregate safety condition detected", "Risk assessment", "risk", "Multiple zones",
+                siteId, AlertStatus.active,
+                "Follow the site emergency procedure and verify the contributing sensor, vision, or model signals.",
+                json.write(Map.of("score", score, "contributions", contributingJson)), at));
+        publish(saved);
     }
 
     @Transactional(readOnly = true)
     public List<AlertResponse> list(Severity severity, AlertStatus status, String sourceType, String zone, String siteId) {
-        return (siteId == null
-                ? alerts.findAllByOrderByCreatedAtDesc()
-                : alerts.findAllBySiteIdOrderByCreatedAtDesc(siteId)).stream()
+        List<SafetyAlert> results;
+        if (siteId != null && status != null) {
+            results = alerts.findAllBySiteIdAndStatusOrderByCreatedAtDesc(siteId, status);
+        } else if (status != null) {
+            results = alerts.findAllByStatusOrderByCreatedAtDesc(status);
+        } else if (siteId != null) {
+            results = alerts.findAllBySiteIdOrderByCreatedAtDesc(siteId);
+        } else {
+            results = alerts.findAllByOrderByCreatedAtDesc();
+        }
+        return results.stream()
                 .filter(alert -> severity == null || alert.getSeverity() == severity)
                 .filter(alert -> status == null || alert.getStatus() == status)
                 .filter(alert -> sourceType == null || alert.getSourceType().equalsIgnoreCase(sourceType))
@@ -100,5 +125,11 @@ public class AlertService {
                 alert.getSourceType().equals("sensor") ? json.read(alert.getContextJson()) : null,
                 alert.getSourceType().equals("vision") ? json.read(alert.getContextJson()) : null,
                 alert.getRecommendation());
+    }
+
+    private void publish(SafetyAlert alert) {
+        events.publishEvent(new AlertCreatedEvent(alert.getId(), alert.getSeverity(), alert.getTitle(),
+                alert.getSource(), alert.getSourceType(), alert.getZone(), alert.getSiteId(), alert.getCreatedAt(),
+                alert.getRecommendation(), alert.getContextJson()));
     }
 }

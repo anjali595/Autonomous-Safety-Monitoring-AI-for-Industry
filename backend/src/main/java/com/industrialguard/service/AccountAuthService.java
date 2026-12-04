@@ -35,23 +35,32 @@ public class AccountAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final Duration tokenLifetime;
+    private final String expectedStaffCode;
 
     public AccountAuthService(
             AuthUserRepository users,
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
-            @Value("${industrialguard.auth.token-ttl-minutes:720}") long tokenTtlMinutes) {
+            @Value("${industrialguard.auth.token-ttl-minutes:720}") long tokenTtlMinutes,
+            @Value("${industrialguard.auth.staff-code:FUTURE2026}") String expectedStaffCode) {
         if (tokenTtlMinutes < 5 || tokenTtlMinutes > 1440) {
             throw new IllegalArgumentException("AUTH_TOKEN_TTL_MINUTES must be between 5 and 1440.");
+        }
+        if (expectedStaffCode == null || expectedStaffCode.isBlank()) {
+            throw new IllegalArgumentException("AUTH_STAFF_CODE must not be blank.");
         }
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.tokenLifetime = Duration.ofMinutes(tokenTtlMinutes);
+        this.expectedStaffCode = expectedStaffCode;
     }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        if (!expectedStaffCode.equals(request.staffCode().trim())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The staff code is invalid.");
+        }
         String email = normalizeEmail(request.email());
         String name = request.name().trim();
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {

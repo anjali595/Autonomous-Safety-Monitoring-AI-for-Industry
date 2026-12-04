@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, Lock, Mail, User } from 'lucide-react';
+import { ArrowRight, ChevronLeft, KeyRound, Lock, Mail, User } from 'lucide-react';
 import AuthFactoryPanel from '../components/ui/AuthFactoryPanel';
 
 function GridBackground() {
@@ -31,6 +31,7 @@ export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [staffCode, setStaffCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,21 +47,12 @@ export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }
     }
     setLoading(true);
     try {
-      await onSignup({ name: name.trim(), email: email.trim(), password });
+      await onSignup({ name: name.trim(), email: email.trim(), password, staffCode: staffCode.trim() });
       if (passwordAuthEnabled) navigate('/');
     } catch (signupError) {
       setError(signupError.message);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleProviderSignup = async () => {
-    setError('');
-    try {
-      await onSignup();
-    } catch (signupError) {
-      setError(signupError.message);
     }
   };
 
@@ -122,6 +114,15 @@ export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }
               </div>
 
               <div>
+                <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-staff-code">Staff code</label>
+                <div className="relative">
+                  <KeyRound className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
+                  <input id="signup-staff-code" type="password" autoComplete="off" required maxLength={64} value={staffCode}
+                    onChange={(event) => setStaffCode(event.target.value)} placeholder="Enter your staff code" className={inputStyle} />
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-[10px] sm:text-xs font-medium text-gray-400 mb-1.5 sm:mb-2 uppercase tracking-wider" htmlFor="signup-password">Password</label>
                 <div className="relative">
                   <Lock className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-600" />
@@ -153,10 +154,9 @@ export default function Signup({ onSignup, authConfigured, passwordAuthEnabled }
           )}
 
           {authConfigured && !passwordAuthEnabled && (
-            <button type="button" onClick={handleProviderSignup}
-              className="w-full py-3 sm:py-3.5 bg-white text-black font-semibold rounded-xl hover:bg-gray-100 transition-colors duration-200 flex items-center justify-center gap-2 text-sm">
-              Continue to organization registration <ArrowRight className="w-4 h-4" />
-            </button>
+            <p role="status" className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-xs text-amber-100">
+              Registration through the organization identity provider must enforce the staff code there. Use password authentication to register with the platform’s staff-code check.
+            </p>
           )}
 
           {!canRegister && (

@@ -2,6 +2,7 @@ package com.industrialguard;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,7 +37,13 @@ class AccountAuthIntegrationTest {
         String email = "account-" + UUID.randomUUID() + "@example.com";
         String password = "StrongPassword123!";
         String registerBody = objectMapper.writeValueAsString(
-                Map.of("name", "Test User", "email", email, "password", password));
+                Map.of("name", "Test User", "email", email, "password", password, "staffCode", "FUTURE2026"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Test User", "email", email, "password", password, "staffCode", "incorrect"))))
+                .andExpect(status().isBadRequest());
 
         MvcResult registration = mockMvc.perform(post("/api/v1/auth/register")
                         .header(HttpHeaders.ORIGIN, "https://industrialguardai-mini.vercel.app")
@@ -56,6 +63,39 @@ class AccountAuthIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/sites").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/safety-settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.officers[0].email").value("abloq1112024@gmail.com"))
+                .andExpect(jsonPath("$.emergencyContacts.length()").value(3));
+        String safetySettings = objectMapper.writeValueAsString(Map.of(
+                "emailNotificationsEnabled", false,
+                "officers", java.util.List.of(Map.of(
+                        "name", "Primary Safety Officer",
+                        "email", "safety-test@example.com",
+                        "role", "Safety Officer",
+                        "minimumSeverity", "warning",
+                        "escalationOrder", 1,
+                        "siteId", "",
+                        "enabled", true,
+                        "primaryContact", true)),
+                "emergencyContacts", java.util.List.of(Map.of(
+                        "name", "Plant Emergency Desk",
+                        "category", "Emergency",
+                        "phone", "112",
+                        "notes", "Verified local contact",
+                        "siteId", "",
+                        "enabled", true))));
+        mockMvc.perform(put("/api/v1/safety-settings")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(safetySettings))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailNotificationsEnabled").value(false))
+                .andExpect(jsonPath("$.officers[0].email").value("safety-test@example.com"));
+        mockMvc.perform(get("/api/v1/safety-settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailNotificationsEnabled").value(false))
+                .andExpect(jsonPath("$.emergencyContacts[0].name").value("Plant Emergency Desk"));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { useState } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import { SirenProvider } from '../common/SirenProvider';
 
 export default function AppLayout({
   selectedSite, onSiteChange, sites, siteLoadError, onSiteCreated,
@@ -11,6 +12,7 @@ export default function AppLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
+    <SirenProvider>
     <div className={`min-h-screen min-h-dvh transition-colors duration-300 ${darkMode ? 'bg-[#0b0d14]' : 'bg-surface-alt'}`}>
       {/* Mobile overlay */}
       {mobileOpen && (
@@ -66,5 +68,6 @@ export default function AppLayout({
         </main>
       </div>
     </div>
+    </SirenProvider>
   );
 }

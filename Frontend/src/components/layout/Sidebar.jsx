@@ -7,6 +7,7 @@ import {
   BarChart3,
   Settings,
   Database,
+  PhoneCall,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ const navItems = [
   { path: '/alerts', label: 'Alerts', icon: AlertTriangle },
   { path: '/incidents', label: 'Incidents', icon: FileText },
   { path: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { path: '/emergency-contacts', label: 'Emergency Contacts', icon: PhoneCall },
   { path: '/data-lab', label: 'Data Lab', icon: Database },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];

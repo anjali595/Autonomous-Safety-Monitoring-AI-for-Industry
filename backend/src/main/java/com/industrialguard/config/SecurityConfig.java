@@ -41,6 +41,8 @@ public class SecurityConfig {
                             .hasAnyRole("SAFETY_OPERATOR", "SAFETY_ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/**")
                             .hasAnyRole("SAFETY_OPERATOR", "SAFETY_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/**")
+                            .hasAnyRole("SAFETY_OPERATOR", "SAFETY_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**")
                             .hasAnyRole("SAFETY_VIEWER", "SAFETY_OPERATOR", "SAFETY_ADMIN")
                         .requestMatchers("/api/**").denyAll()

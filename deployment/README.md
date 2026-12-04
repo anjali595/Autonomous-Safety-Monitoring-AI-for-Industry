@@ -22,11 +22,18 @@ This can stay within Vercel Hobby's free compute limits for light presentation u
 | `SPRING_PROFILES_ACTIVE` | `vercel-demo` | Backend runtime |
 | `PORT` | `8080` | Backend runtime |
 | `AUTH_JWT_SECRET` | At least 32 random bytes (for example, a 64-character random value) | Backend secret; never expose to the frontend |
+| `AUTH_STAFF_CODE` | `FUTURE2026` (the backend default) | Backend runtime; signup validates this server-side |
 | `SENSOR_INGEST_KEYS` | `plant-a=<long-random-secret>` | Backend secret; needed for hardware |
+| `RESEND_API_KEY` | API key from your Resend account | Backend secret; required to send alert emails |
+| `ALERT_EMAIL_FROM` | A sender address authorized by Resend | Backend runtime; required to send alert emails |
 
 The frontend defaults to the same-origin `/api/v1` route, which Vercel sends to the backend. The `vercel-demo` profile allows the current `https://industrialguardai-mini.vercel.app` origin by default. If you use another Vercel domain or a custom domain, add `CORS_ALLOWED_ORIGINS` with the exact origin, including `https://` and no trailing slash. Generate a unique signing key, keep it stable across redeployments and backend instances, and store it only as a Vercel backend environment variable. Do not paste database credentials into frontend (`VITE_`) variables.
 
 The backend fails at startup if the `vercel-demo` profile has no PostgreSQL connection, rather than silently reverting to disposable in-memory storage. It opens the HTTP listener before running Flyway so Vercel can detect the container; incoming requests wait briefly for migrations to finish. On first connection, Flyway creates the tables and seeds the two initial sites. Password accounts, sensor readings, alerts, incidents, risks, and model predictions are stored in the shared database, so signing out and back in or reaching another Vercel instance does not discard them. Existing accounts or readings from an earlier in-memory deployment cannot be recovered; create accounts again after connecting Supabase.
+
+The V4 migration also seeds a primary safety officer (`abloq1112024@gmail.com`) and emergency contacts 112, 101, and 108. Officer escalation rules, emergency contacts, and the email-notification toggle are saved in Supabase through **Settings**. Alert emails are sent after the alert transaction commits and include the alert severity, site, zone, source, timestamp, recommendation, and event context. Configure both email variables above; Resend may require a verified sender domain, and its test sender can only deliver to an authorized recipient. Email cannot be delivered until the Resend account and sender are configured. The signup form requires the staff code, and the backend rejects invalid codes. If using Keycloak instead of password auth, enforce the staff code in the identity provider before enabling provider-based registration.
+
+The Dashboard polls unresolved alerts and current critical risk and plays a generated siren tone. Browsers require a user gesture before audio playback; if autoplay is blocked, use **Enable siren sound** on the Dashboard once. **Stop siren** silences only the currently active alert signals in this browser; a new alert re-arms it. Emergency Contacts are quick-dial links only, not a dispatch or certified safety service. Confirm the local routing for 112, 101, and 108 and facility-specific contact numbers with local authorities.
 
 The trained sensor classifier and YOLO PPE model are exported as browser-compatible static files in `Frontend/public/models/`. The Data & Testing Lab detects these files and runs model inference in the visitor's browser using WebAssembly; sensor CSV/JSON inputs and camera images/videos are processed locally and are not uploaded for inference. Actual YOLO detections are sent to the backend as vision events so the existing alerts and risk workflow can use them. This avoids installing Python, PyTorch, or YOLO in the Vercel container and avoids using Vercel CPU for model inference. Visitors still need a modern browser with WebAssembly; initial PPE use downloads the ONNX model and browser runtime.
 
@@ -38,6 +45,9 @@ When retraining/replacing a model, update the source weights under `ML Model/` a
 
 - Open `https://<your-project>.vercel.app/actuator/health`; it should return `{"status":"UP"}` after any cold start.
 - Open the root site, create an account, sign out, sign in again, and check that the dashboard lists both seeded sites.
+- During account creation, enter the staff code `FUTURE2026`; an incorrect code must be rejected.
+- In **Settings**, verify the primary alert email, add an officer/contact, save, then reload and confirm they persist. Configure `RESEND_API_KEY` and `ALERT_EMAIL_FROM` before expecting email delivery.
+- Open **Emergency Contacts** and verify the site-specific phone links. On the Dashboard, confirm unresolved alerts sound the siren, stop it there, and verify a new alert re-arms it.
 - Open **Data & Testing Lab**. Both trained model status cards should report ready. Try a model-feature CSV; for PPE, use a supported image or video. Confirm detections and generated vision events appear. The first PPE run downloads the model for browser inference.
 - Upload the sample sensor CSV or submit a reading, then check Dashboard, Sensors, Alerts, Incidents, and Analytics. The pages refresh from the shared database while open; browser model predictions are also stored in the selected site's history.
 - Refresh the page or wait for a backend cold start and confirm the account and stored records remain available.

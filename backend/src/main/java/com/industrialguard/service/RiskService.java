@@ -29,15 +29,17 @@ public class RiskService {
     private final RiskAssessmentRepository assessments;
     private final SensorModelPredictionRepository modelPredictions;
     private final JsonService json;
+    private final AlertService alertService;
 
     public RiskService(SensorReadingRepository readings, VisionEventRepository visionEvents,
                        RiskAssessmentRepository assessments, SensorModelPredictionRepository modelPredictions,
-                       JsonService json) {
+                       JsonService json, AlertService alertService) {
         this.readings = readings;
         this.visionEvents = visionEvents;
         this.assessments = assessments;
         this.modelPredictions = modelPredictions;
         this.json = json;
+        this.alertService = alertService;
     }
 
     @Transactional
@@ -48,6 +50,10 @@ public class RiskService {
     @Transactional
     public RiskResponse recalculate(String siteId) {
         Instant now = Instant.now();
+        RiskLevel previousState = (siteId == null
+                ? assessments.findFirstByOrderByAssessedAtDesc()
+                : assessments.findFirstBySiteIdOrderByAssessedAtDesc(siteId))
+                .map(RiskAssessment::getState).orElse(null);
         int critical = 0;
         int warning = 0;
         int positiveModelPredictions = 0;
@@ -114,6 +120,9 @@ public class RiskService {
                 + "Only received observations are evaluated; missing sources are not assumed safe.";
         RiskAssessment saved = assessments.save(new RiskAssessment(
                 score, state, explanation, json.write(contributions), now, siteId));
+        if (state == RiskLevel.CRITICAL && previousState != RiskLevel.CRITICAL) {
+            alertService.createCriticalRiskAlertIfNeeded(siteId, score, json.write(contributions), now);
+        }
         return response(saved, true);
     }
 

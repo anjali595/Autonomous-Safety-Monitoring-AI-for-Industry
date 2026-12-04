@@ -42,7 +42,8 @@ class VercelDemoProfileIntegrationTest {
         MvcResult registration = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                Map.of("name", "Profile Test", "email", email, "password", "StrongPassword123!"))))
+                                Map.of("name", "Profile Test", "email", email, "password", "StrongPassword123!",
+                                        "staffCode", "FUTURE2026"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         mockMvc.perform(post("/api/v1/auth/login")
@@ -65,7 +66,8 @@ class VercelDemoProfileIntegrationTest {
         MvcResult registration = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                Map.of("name", "Prediction Test", "email", email, "password", "StrongPassword123!"))))
+                                Map.of("name", "Prediction Test", "email", email, "password", "StrongPassword123!",
+                                        "staffCode", "FUTURE2026"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         String token = objectMapper.readTree(registration.getResponse().getContentAsString())
@@ -96,5 +98,11 @@ class VercelDemoProfileIntegrationTest {
                         .param("siteId", "plant-a"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.state").value("CRITICAL"));
+        mockMvc.perform(get("/api/v1/alerts")
+                        .header("Authorization", "Bearer " + token)
+                        .param("siteId", "plant-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].sourceType").value("risk"))
+                .andExpect(jsonPath("$[0].severity").value("critical"));
     }
 }

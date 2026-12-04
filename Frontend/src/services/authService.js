@@ -117,13 +117,18 @@ export function getCurrentUser() {
   };
 }
 
-export async function signIn({ name, email, password, register = false } = {}) {
+export async function signIn({ name, email, password, staffCode, register = false } = {}) {
   if (passwordAuthEnabled) {
     const response = await accountRequest(register ? 'register' : 'login', {
-      body: register ? { name, email, password } : { email, password },
+      body: register ? { name, email, password, staffCode } : { email, password },
     });
     saveSession(response);
     return response;
+  }
+  if (register) {
+    return Promise.reject(new Error(
+      'Staff-code-protected registration requires password authentication. Enable VITE_AUTH_MODE=password or enforce the staff code in your identity provider.',
+    ));
   }
   if (!keycloak || !configured) {
     return Promise.reject(new Error('Configure Keycloak before enabling sign-in.'));

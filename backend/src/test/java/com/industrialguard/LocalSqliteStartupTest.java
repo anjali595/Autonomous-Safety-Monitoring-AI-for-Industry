@@ -38,7 +38,8 @@ class LocalSqliteStartupTest {
         MvcResult registration = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                Map.of("name", "Local Test", "email", email, "password", "StrongPassword123!"))))
+                                Map.of("name", "Local Test", "email", email, "password", "StrongPassword123!",
+                                        "staffCode", "FUTURE2026"))))
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode response = objectMapper.readTree(registration.getResponse().getContentAsString());
@@ -48,5 +49,9 @@ class LocalSqliteStartupTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == 'plant-a')]").isNotEmpty())
                 .andExpect(jsonPath("$[?(@.id == 'plant-b')]").isNotEmpty());
+        mockMvc.perform(get("/api/v1/safety-settings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.officers[0].email").value("abloq1112024@gmail.com"))
+                .andExpect(jsonPath("$.emergencyContacts.length()").value(3));
     }
 }

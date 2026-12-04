@@ -6,7 +6,10 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "alerts", indexes = @Index(name = "idx_alert_status_time", columnList = "alert_status, created_at"))
+@Table(name = "alerts", indexes = {
+        @Index(name = "idx_alert_status_time", columnList = "alert_status, created_at"),
+        @Index(name = "idx_alert_site_status_time", columnList = "site_id, alert_status, created_at")
+})
 public class SafetyAlert {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

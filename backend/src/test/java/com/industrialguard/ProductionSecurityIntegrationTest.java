@@ -3,6 +3,7 @@ package com.industrialguard;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.industrialguard.entity.IndustrialSite;
@@ -93,5 +94,28 @@ class ProductionSecurityIntegrationTest {
                                 {"type":"gas","value":35,"siteId":"plant-b","zone":"Line 1"}
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void allowsSafetyOperatorsToSaveAlertRoutingSettings() throws Exception {
+        mockMvc.perform(put("/api/v1/safety-settings")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_SAFETY_OPERATOR")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "emailNotificationsEnabled": true,
+                                  "officers": [{
+                                    "name": "Safety Officer",
+                                    "email": "operator@example.com",
+                                    "role": "Safety Officer",
+                                    "minimumSeverity": "warning",
+                                    "escalationOrder": 1,
+                                    "enabled": true,
+                                    "primaryContact": true
+                                  }],
+                                  "emergencyContacts": []
+                                }
+                                """))
+                .andExpect(status().isOk());
     }
 }

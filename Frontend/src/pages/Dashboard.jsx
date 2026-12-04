@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
-import { AlertTriangle, ShieldAlert, Activity, FileText, Zap, Clock, Eye, ArrowRight } from 'lucide-react';
+import { AlertTriangle, ShieldAlert, Activity, FileText, Zap, Clock, Eye, ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import KPICard from '../components/cards/KPICard';
 import SensorCard from '../components/cards/SensorCard';
 import RiskPanel from '../components/cards/RiskPanel';
@@ -14,10 +14,15 @@ import { getRiskAssessment } from '../services/riskService';
 import { getAlerts } from '../services/alertService';
 import { getIncidents } from '../services/incidentService';
 import { getModelPredictionHistory } from '../services/demoService';
+import { useSiren } from '../components/common/SirenProvider';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { selectedSite, sites } = useOutletContext();
+  const {
+    hasUnresolvedSignals, sirenActive, activeSignalCount, monitorError,
+    audioUnlocked, audioError, enableSirenAudio, stopSiren,
+  } = useSiren();
   const selectedSiteName = sites.find((site) => site.id === selectedSite)?.name || selectedSite;
   const [loading, setLoading] = useState(true);
   const [sensors, setSensors] = useState(null);
@@ -97,6 +102,52 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-text">Safety Dashboard</h1>
         <p className="text-text-muted text-sm mt-1">Site-specific safety monitoring · {selectedSiteName}</p>
       </div>
+      {monitorError && (
+        <p role="alert" className="rounded-xl border border-warning/30 bg-warning-bg p-3 text-sm text-text">
+          Live siren monitoring could not refresh: {monitorError}
+        </p>
+      )}
+      {hasUnresolvedSignals && (
+        <section
+          role={sirenActive ? 'alert' : 'status'}
+          className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+            sirenActive ? 'border-critical/40 bg-critical/10' : 'border-border bg-surface'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            {sirenActive ? <Volume2 className="h-5 w-5 text-critical" /> : <VolumeX className="h-5 w-5 text-text-muted" />}
+            <div>
+              <p className="text-sm font-semibold text-text">
+                {sirenActive ? 'Safety alert siren active' : 'Siren stopped for current alerts'}
+              </p>
+              <p className="text-xs text-text-muted">
+                {activeSignalCount} unresolved alert or critical-risk signal{activeSignalCount === 1 ? '' : 's'}.
+                {audioError ? ` ${audioError}` : ''}
+              </p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {sirenActive && !audioUnlocked && (
+              <button
+                type="button"
+                onClick={() => { void enableSirenAudio(); }}
+                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-surface-alt"
+              >
+                Enable siren sound
+              </button>
+            )}
+            {sirenActive && (
+              <button
+                type="button"
+                onClick={stopSiren}
+                className="rounded-lg bg-critical px-4 py-2 text-sm font-semibold text-white hover:bg-critical/90"
+              >
+                Stop siren
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* KPI Row */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">

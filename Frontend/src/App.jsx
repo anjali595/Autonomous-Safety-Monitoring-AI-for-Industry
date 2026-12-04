@@ -12,6 +12,7 @@ import Incidents from './pages/Incidents';
 import IncidentDetail from './pages/IncidentDetail';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
+import EmergencyContacts from './pages/EmergencyContacts';
 import DemoLab from './pages/DemoLab';
 import { getRiskAssessment } from './services/riskService';
 import { getSites } from './services/siteService';
@@ -260,6 +261,7 @@ export default function App() {
           <Route path="/incidents/:id" element={<IncidentDetail />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/emergency-contacts" element={<EmergencyContacts />} />
           <Route path="/data-lab" element={<DemoLab />} />
           <Route path="/demo" element={<Navigate to="/data-lab" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

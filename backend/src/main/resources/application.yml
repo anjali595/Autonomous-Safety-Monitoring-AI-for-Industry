@@ -28,6 +28,10 @@ industrialguard:
   auth:
     jwt-secret: ${AUTH_JWT_SECRET:}
     token-ttl-minutes: ${AUTH_TOKEN_TTL_MINUTES:720}
+    staff-code: ${AUTH_STAFF_CODE:FUTURE2026}
+  email:
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${ALERT_EMAIL_FROM:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
   sites:
