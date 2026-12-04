@@ -50,7 +50,7 @@ Set-Location backend
 .\run-local.ps1
 ```
 
-The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. Password-based sign-up and sign-in are enabled in local profiles. If `AUTH_JWT_SECRET` is not set locally, the backend generates a temporary signing key on startup; existing accounts remain in SQLite, but users must sign in again after a backend restart. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode.
+The script checks the model files and Python packages, enables both inference adapters, and starts Spring Boot at `http://localhost:8080`. Password-based sign-up and sign-in are enabled in local profiles. If `AUTH_JWT_SECRET` is not set locally, the backend generates a temporary signing key on startup; existing accounts remain in SQLite, but users must sign in again after a backend restart. For API-only development without Python models, run `mvn spring-boot:run` from `backend\`; inference status will remain unavailable in that mode. The Vercel container does not include Python, the model artifacts, or their dependencies, so real sensor/vision inference is available only in a locally prepared backend unless those runtime assets are separately supplied.
 
 The local SQLite database is created under `backend\`. Do not replace it with a real device feed unless the hardware is connected and configured.
 

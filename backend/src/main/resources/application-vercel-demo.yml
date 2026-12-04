@@ -22,4 +22,4 @@ industrialguard:
   sensor:
     ingest-keys: ${SENSOR_INGEST_KEYS:}
   ml:
-    enabled: false
+    enabled: ${ML_ENABLED:false}
