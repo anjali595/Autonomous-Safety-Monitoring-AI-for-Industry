@@ -113,16 +113,6 @@ The example firmware and wiring notes are in [`hardware/esp32/`](./hardware/esp3
 
 The device endpoint is `POST /api/v1/device/readings` with `X-Device-Key`. MQTT, Modbus, and serial transports require a separate gateway/adapter.
 
-## Deployment
-
-The presentation deployment is documented in [`deployment/README.md`](./deployment/README.md):
-
-- **Vercel (single project):** deploy from the repository root with the root `vercel.json` and connect Supabase through the Vercel Marketplace as described in [`deployment/README.md`](./deployment/README.md). It routes the frontend and Spring Boot container through one Vercel project.
-- **Render (alternative):** the root `render.yaml` is a separate Render deployment and currently requests paid plans. Render free services have cold starts, and its free PostgreSQL database expires after 30 days.
-- Configure `VITE_AUTH_MODE=password`, a private `AUTH_JWT_SECRET`, and a private site-scoped device key where needed. The Marketplace-provisioned database keeps password accounts and application data consistent across Vercel instances.
-
-The Vercel password flow creates accounts with BCrypt-hashed passwords and signed access tokens. Do not use this academic prototype for production identities or safety-critical operations. The Render `presentation` profile remains a public showcase mode. The `production` API profile supports Keycloak/OIDC and role checks, but real identity-provider configuration, deployment operations, backup/restore, and security review must be completed before production use.
-
 ## Main API routes
 
 - `POST /api/v1/sensors/readings` — live sensor reading
