@@ -3,6 +3,8 @@
 IndustrialGuard AI is an industrial safety monitoring prototype. It brings site-scoped sensor readings, PPE computer-vision events, risk assessments, alerts, incidents, and safety analytics into one web dashboard. Live hardware ingestion is supported alongside clearly labeled sample inputs.
 
 > **Safety notice:** This is an academic/demo prototype, not a certified safety system. Do not rely on it as the sole means of detecting hazards or protecting people. Model predictions are estimates, not guarantees, and the platform does not control machinery or emergency stops.
+>
+> Try it at : https://industrialguardai-mini.vercel.app/
 
 ## What it does
 
